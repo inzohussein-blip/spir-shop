@@ -138,9 +138,10 @@ jobs:
       - name: Start the backend
         working-directory: apps/backend
         run: |
-          nohup npx medusa develop > backend.log 2>&1 &
+          # the log goes outside the project: "develop" restarts on any file change inside it
+          nohup npx medusa develop > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 1 100); do curl -sf localhost:9000/health && exit 0; sleep 3; done
-          cat backend.log; exit 1
+          tail -200 "$RUNNER_TEMP/backend.log"; exit 1
       - name: Install the browser
         working-directory: apps/mobile
         run: npx playwright install --with-deps chromium
@@ -157,5 +158,5 @@ jobs:
           name: e2e-report
           path: |
             apps/mobile/e2e-report
-            apps/backend/backend.log
+            ${{ runner.temp }}/backend.log
           retention-days: 7
