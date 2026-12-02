@@ -3,6 +3,7 @@ import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import Icon, { IconName } from "../../../components/Icon"
 import Text from "../../../components/Text"
+import StoreStats from "../../../components/admin/StoreStats"
 import { AdminHeader, adminStyles, Card, ErrorBox, StatusPill } from "../../../components/admin/ui"
 import { adminFetch, OrdersResponse, OrderStatus, STATUS_COLORS, STATUS_LABELS, useAdmin } from "../../../lib/admin"
 import { COLORS } from "../../../lib/config"
@@ -27,8 +28,11 @@ export default function Dashboard() {
   const [data, setData] = useState<OrdersResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  // bumped on every focus and pull-to-refresh so the statistics reload too
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const load = useCallback(async () => {
+    setRefreshKey((k) => k + 1)
     try {
       setError(null)
       setData(await adminFetch<OrdersResponse>("/admin/app-orders"))
@@ -86,6 +90,8 @@ export default function Dashboard() {
           <Shortcut icon="image" label="إعلان جديد" onPress={() => router.push("/admin/ads")} />
           <Shortcut icon="bell" label="إرسال إشعار" onPress={() => router.push("/admin/more")} />
         </View>
+
+        <StoreStats refreshKey={refreshKey} />
 
         <View style={[adminStyles.rowBetween, { marginTop: 4 }]}>
           <Text style={adminStyles.title}>آخر الطلبات</Text>

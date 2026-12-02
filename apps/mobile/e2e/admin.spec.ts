@@ -6,6 +6,10 @@ test.describe("manager app", () => {
   test("takes a new order from placed to delivered", async ({ page }) => {
     const order = await placeOrder("powder-blush")
     await adminLogin(page)
+    // the home shows the store's numbers, the new order included
+    const stats = page.getByTestId("store-stats")
+    await expect(stats.getByText("المبيعات اليومية")).toBeVisible()
+    await expect(stats.getByText("الأكثر مبيعاً")).toBeVisible()
     await page.goto("/admin/orders?app=admin")
     await page.getByText(`#${order.display_id}`).first().click()
     // each tap moves the order one step; the server is the source of truth

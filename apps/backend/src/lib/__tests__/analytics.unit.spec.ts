@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 import { AnalyticsOrder, baghdadDay, computeAnalytics, ordersCsv, periodOf } from "../analytics"
 
 const order = (o: Partial<AnalyticsOrder> & { created_at: string }): AnalyticsOrder => ({
