@@ -52,6 +52,9 @@ jobs:
       - name: Type check
         working-directory: apps/backend
         run: npx tsc --noEmit -p tsconfig.json
+      - name: Unit tests
+        working-directory: apps/backend
+        run: npm run test:unit
       - name: Integration tests
         working-directory: apps/backend
         run: npm run test:integration:http

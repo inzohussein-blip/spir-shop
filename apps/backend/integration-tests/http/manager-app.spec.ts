@@ -17,7 +17,8 @@ const STRANGER = "stranger@spir.test"
 const PASSWORD = "supersecret-123"
 
 medusaIntegrationTestRunner({
-  env: { PLATFORM_ADMIN_EMAILS: OWNER },
+  // every managed variant counts as "running out" so the dashboard test sees some
+  env: { PLATFORM_ADMIN_EMAILS: OWNER, LOW_STOCK_THRESHOLD: "100000" },
   testSuite: ({ api, getContainer }) => {
     let admin: { headers: Record<string, string> }
     let store: { headers: Record<string, string> }
@@ -147,6 +148,32 @@ medusaIntegrationTestRunner({
       expect(list.summary.counts.canceled).toBe(1)
     })
 
+    it("gives the dashboard numbers of the store, without canceled orders", async () => {
+      const { data: products } = await api.get("/admin/app-products", admin)
+      const lipstick = products.products.find((p: { title: string }) => p.title === "أحمر شفاه مات")
+      const kept = await placeOrder(lipstick.variants[0].id)
+      const canceled = await placeOrder(lipstick.variants[0].id)
+      await api.post(`/admin/app-orders/${canceled.id}/cancel`, {}, admin)
+
+      const { data: a } = await api.get("/admin/app-analytics?days=7", admin)
+      expect(a.kpis.orders.value).toBe(1)
+      expect(a.kpis.sales.value).toBeGreaterThan(0)
+      expect(a.kpis.new_customers.value).toBe(1)
+      expect(a.statuses).toMatchObject({ placed: 1, canceled: 1 })
+      expect(a.days).toHaveLength(7)
+      expect(a.days.reduce((n: number, d: { orders: number }) => n + d.orders, 0)).toBe(1)
+      expect(a.top_products[0]).toMatchObject({ title: "أحمر شفاه مات", quantity: 2 })
+      expect(a.provinces[0]).toMatchObject({ province: "بغداد", orders: 1 })
+      expect(a.latest_orders.map((o: { id: string }) => o.id).sort()).toEqual([kept.id, canceled.id].sort())
+      expect(a.low_stock.length).toBeGreaterThan(0)
+      expect(a.low_stock[0]).toHaveProperty("available")
+
+      const csv = await api.get("/admin/app-analytics/export?days=7", admin)
+      expect(csv.headers["content-type"]).toContain("text/csv")
+      expect(csv.data).toContain(`${kept.display_id},`)
+      expect(csv.data).toContain("ملغى")
+    })
+
     it("keeps admins who don't own a store out of it", async () => {
       const stranger = await createAdmin(STRANGER)
       const { data: products } = await api.get("/admin/app-products", admin)
@@ -158,6 +185,8 @@ medusaIntegrationTestRunner({
         () => api.post(`/admin/app-orders/${order.id}/ship`, {}, stranger),
         () => api.post(`/admin/app-products/${products.products[0].id}`, { price: 1 }, stranger),
         () => api.post("/admin/app-products", { title: "x", price: 1 }, stranger),
+        () => api.get("/admin/app-analytics", stranger),
+        () => api.get("/admin/app-analytics/export", stranger),
       ]
       for (const call of denied) {
         const err = await call().then(
