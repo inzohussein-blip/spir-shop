@@ -32,6 +32,7 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
@@ -47,7 +48,9 @@
     "build:ios": "eas build -p ios --profile production",
     "build:apk": "eas build -p android --profile preview",
     "build:web": "expo export -p web",
-    "serve:web": "node web/server.js dist"
+    "serve:web": "node web/server.js dist",
+    "e2e:build": "EXPO_PUBLIC_MEDUSA_BACKEND_URL=${E2E_BACKEND_URL:-http://localhost:9000} CI=1 EXPO_NO_TELEMETRY=1 expo export -p web --output-dir dist-e2e",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "private": true
 }

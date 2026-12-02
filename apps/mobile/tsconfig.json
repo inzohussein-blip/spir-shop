@@ -2,5 +2,11 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true
-  }
+  },
+  "exclude": [
+    "dist-e2e",
+    "dist-web",
+    "dist-web-admin",
+    "e2e"
+  ]
 }

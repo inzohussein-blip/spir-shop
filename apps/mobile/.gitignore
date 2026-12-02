@@ -46,3 +46,6 @@ yarn-error.*
 # web builds made by CI
 dist-web/
 dist-web-admin/
+dist-e2e/
+e2e-report/
+test-results/
