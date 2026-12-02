@@ -42,3 +42,7 @@ yarn-error.*
 
 # Release signing key: never commit
 /credentials
+
+# web builds made by CI
+dist-web/
+dist-web-admin/

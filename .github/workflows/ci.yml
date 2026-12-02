@@ -1,0 +1,85 @@
+# Checks every change before it can reach the store:
+#   backend - lint, build (also generates Medusa's types), type check, and the
+#             integration tests against a real PostgreSQL
+#   mobile  - type check, and a production web build of the customer and admin apps
+# It deploys nothing: Railway and the APK releases are separate.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --workspace=@dtc/backend --include-workspace-root --no-audit --no-fund
+      - name: Lint
+        working-directory: apps/backend
+        run: npx medusa lint
+      - name: Build
+        working-directory: apps/backend
+        run: npx medusa build
+      - name: Type check
+        working-directory: apps/backend
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Integration tests
+        working-directory: apps/backend
+        run: npm run test:integration:http
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --workspace=@spir/mobile --include-workspace-root --no-audit --no-fund
+      - name: Type check
+        working-directory: apps/mobile
+        run: npx tsc --noEmit
+      - name: Web build (customer app)
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+          EXPO_NO_TELEMETRY: "1"
+        run: npx expo export -p web --output-dir dist-web
+      - name: Web build (admin app)
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+          EXPO_NO_TELEMETRY: "1"
+          APP_VARIANT: admin
+        run: npx expo export -p web --output-dir dist-web-admin

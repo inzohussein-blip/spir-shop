@@ -160,8 +160,12 @@ medusaIntegrationTestRunner({
         () => api.post("/admin/app-products", { title: "x", price: 1 }, stranger),
       ]
       for (const call of denied) {
-        const err = await call().then(() => null, (e) => e)
-        expect(err?.response?.status).toBe(err?.response?.status === 404 ? 404 : 400)
+        const err = await call().then(
+          () => null,
+          (e: { response?: { status: number; data?: { message?: string } } }) => e
+        )
+        // refused: not allowed (400) or hidden as not found (404), always with a message
+        expect([400, 404]).toContain(err?.response?.status)
         expect(err?.response?.data?.message).toBeTruthy()
       }
       const { data: tenants } = await api.get("/admin/app-tenants", stranger)
