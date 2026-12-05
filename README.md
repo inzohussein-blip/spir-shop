@@ -193,4 +193,6 @@ npm run dev                      # http://localhost:8000
 - [ ] الدفع الإلكتروني: زين كاش، FIB، Qi Card (Payment Module مخصص)
 - [ ] ردود تلقائية على رسائل إنستغرام وماسنجر
 - [ ] تسجيل الدخول برقم الهاتف (OTP)
+- [x] تسجيل دخول الزبائن بحساب Google مع رقم الهاتف (بدون رسالة تحقق)، وربط الطلبات بالحساب
+- [x] ملفات الاستضافة: Cloudflare Pages (الويب) و R2 (الصور) و Containers (اختياري للسيرفر)، وقاعدة البيانات على Supabase. الدليل: [docs/hosting-cloudflare.md](docs/hosting-cloudflare.md)
 - [ ] Firebase: تقارير الأعطال (Crashlytics)، تسجيل الدخول بالهاتف، والإحصائيات. الخطة الكاملة بـ [docs/firebase-plan.md](docs/firebase-plan.md)

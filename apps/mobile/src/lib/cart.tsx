@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react"
-import { Cart, getRegionId, Order, ShippingOption, storeFetch } from "./api"
+import { Cart, getRegionId, hasCustomerToken, Order, ShippingOption, storeFetch } from "./api"
 
 const CART_KEY = "spir_cart_id"
 const SAVED_KEY = "spir_cart_saved"
@@ -153,6 +153,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         city: input.city,
         address_1: input.address,
         country_code: "iq",
+      }
+      // signed in: the order goes to the customer's account (also shows on other devices)
+      if (hasCustomerToken()) {
+        await storeFetch(`/carts/${cart.id}/customer`, { method: "POST" }).catch(() => undefined)
       }
       await storeFetch(`/carts/${cart.id}`, {
         method: "POST",

@@ -13,6 +13,7 @@ import { useCart } from "../lib/cart"
 import { COLORS, FONTS, SHADOW } from "../lib/config"
 import { formatIqd } from "../lib/format"
 import { syncPushToken } from "../lib/push"
+import { useCustomer } from "../lib/customer"
 import { SavedAddress, useStore } from "../lib/store"
 
 /**
@@ -26,7 +27,19 @@ export default function Checkout() {
   const { cart, listShippingOptions, placeOrder, applyPromo, removePromo, loading } = useCart()
   const { address, saveAddress, addOrder, features } = useStore()
   const [step, setStep] = useState<1 | 2>(1)
+  const { customer } = useCustomer()
   const [form, setForm] = useState<SavedAddress>(address ?? EMPTY_ADDRESS)
+  // signed in: name, phone and email from the account when the form is still empty
+  useEffect(() => {
+    if (!customer) return
+    setForm((f) => ({
+      ...f,
+      firstName: f.firstName || customer.first_name || "",
+      lastName: f.lastName || customer.last_name || "",
+      phone: f.phone || customer.phone || "",
+      email: f.email || customer.email || "",
+    }))
+  }, [customer])
   const [options, setOptions] = useState<ShippingOption[]>([])
   const [shippingId, setShippingId] = useState<string | null>(null)
   const [code, setCode] = useState("")

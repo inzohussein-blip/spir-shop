@@ -44,14 +44,23 @@ function isWebOverride() {
 /** Origins the backend may use in file URLs when it is not configured with its public address. */
 const LOCAL_ORIGINS = ["http://localhost:9000", "http://127.0.0.1:9000"]
 
+/** Signed-in customer's token (lib/customer), sent with every store request. */
+let customerToken: string | null = null
+export const setCustomerToken = (t: string | null) => {
+  customerToken = t
+}
+export const hasCustomerToken = () => !!customerToken
+
 /** Minimal Medusa Store API client (fetch-based, works on iOS/Android/web). */
-export async function storeFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function storeFetch<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
   const base = getBackendUrl()
+  const token = init.token ?? customerToken
   const res = await fetch(`${base}/store${path}`, {
     method: init.method ?? "GET",
     headers: {
       "content-type": "application/json",
       "x-publishable-api-key": await publishableKey(base),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
   })
@@ -247,6 +256,7 @@ export type Features = {
   flash_sale: boolean
 }
 export type TenantInfo = {
+  auth?: { google: boolean }
   id: string
   slug: string
   name: string
