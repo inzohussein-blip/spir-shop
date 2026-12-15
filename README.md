@@ -196,3 +196,4 @@ npm run dev                      # http://localhost:8000
 - [x] تسجيل دخول الزبائن بحساب Google مع رقم الهاتف (بدون رسالة تحقق)، وربط الطلبات بالحساب
 - [x] ملفات الاستضافة: Cloudflare Pages (الويب) و R2 (الصور) و Containers (اختياري للسيرفر)، وقاعدة البيانات على Supabase. الدليل: [docs/hosting-cloudflare.md](docs/hosting-cloudflare.md)
 - [ ] Firebase: تقارير الأعطال (Crashlytics)، تسجيل الدخول بالهاتف، والإحصائيات. الخطة الكاملة بـ [docs/firebase-plan.md](docs/firebase-plan.md)
+- [ ] نقل المتجر كامل لـ Cloudflare (Workers + D1 + R2) مثل «احجزلي»، بكلفة 0–5$ بالشهر. الخطة: [docs/cloudflare-plan.md](docs/cloudflare-plan.md)
