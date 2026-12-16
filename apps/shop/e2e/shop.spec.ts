@@ -22,7 +22,9 @@ test("browse, add to cart and place an order", async ({ page }) => {
   await page.getByTestId("place-order").click()
   await expect(page.getByTestId("checkout-error")).toContainText("رقم الهاتف")
 
-  await page.getByLabel("رقم الهاتف").fill("+964 770 123 4567")
+  // A fresh number each run: the shop allows 3 orders per number every 10 minutes.
+  const tail = String(Date.now()).slice(-7)
+  await page.getByLabel("رقم الهاتف").fill(`+964 770 ${tail}`)
   await page.getByTestId("place-order").click()
   await expect(page.getByTestId("order-placed")).toContainText("SP-")
   await expect(page.getByTestId("order-placed")).toContainText("33,000 د.ع")

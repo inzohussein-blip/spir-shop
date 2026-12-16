@@ -4,7 +4,7 @@ import { normalizeAr, iqd } from "../src/lib/format"
 import { normalizePhone, priceOf, percentOff, totals } from "../src/lib/pricing"
 import type { Catalog } from "../src/lib/types"
 import { isAutomated } from "../worker/bots"
-import { parseOrder } from "../worker/index"
+import { parseOrder } from "../worker/order"
 
 const catalog = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")) as Catalog
 const serum = catalog.products.find((p) => p.handle === "vitamin-c-serum")!
