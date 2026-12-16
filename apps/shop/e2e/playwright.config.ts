@@ -1,0 +1,19 @@
+import { defineConfig, devices } from "@playwright/test"
+
+// Runs against the real Worker + static assets (`wrangler dev`) with a local D1 and R2.
+// Build first: `npm run build`.
+export default defineConfig({
+  testDir: ".",
+  timeout: 30_000,
+  retries: process.env.CI ? 1 : 0,
+  use: { baseURL: "http://127.0.0.1:8788", locale: "ar-IQ", trace: "off" },
+  projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
+  webServer: {
+    command: "wrangler d1 migrations apply spir-shop --local && wrangler dev --port 8788 --ip 127.0.0.1",
+    cwd: "..",
+    url: "http://127.0.0.1:8788/data/version.json",
+    reuseExistingServer: true,
+    timeout: 120_000,
+    env: { WRANGLER_SEND_METRICS: "false" },
+  },
+})

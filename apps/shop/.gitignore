@@ -1,0 +1,6 @@
+dist/
+build/
+public/data/
+.wrangler/
+test-results/
+playwright-report/

@@ -1,0 +1,28 @@
+// Cloudflare Worker + static assets for the Spir shop.
+// Before the first deploy, the owner creates the R2 bucket and the D1 database
+// (see docs/cloudflare-architecture.md) and puts the D1 database_id below.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "spir-shop",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Pages are prerendered at /p/<handle>/index.html: serve them at /p/<handle> with no redirect.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only these paths start the Worker; everything else is a free static request.
+    "run_worker_first": ["/api/*", "/img/*"]
+  },
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "spir-shop-media" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spir-shop",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": false }
+}

@@ -2,6 +2,7 @@
 #   backend - lint, build (also generates Medusa's types), type check, and the
 #             integration tests against a real PostgreSQL
 #   mobile  - type check, and a production web build of the customer and admin apps
+#   shop    - the Cloudflare shop: build, type check, unit and browser tests
 # It deploys nothing: Railway and the APK releases are separate.
 
 name: CI
@@ -86,6 +87,34 @@ jobs:
           EXPO_NO_TELEMETRY: "1"
           APP_VARIANT: admin
         run: npx expo export -p web --output-dir dist-web-admin
+
+  # The Cloudflare shop (apps/shop): data check, type check, unit tests, static
+  # build, then browser tests against the real Worker with a local D1 (wrangler dev).
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --workspace=@spir/shop --include-workspace-root --no-audit --no-fund
+      - name: Build
+        working-directory: apps/shop
+        run: npm run build
+      - name: Type check
+        working-directory: apps/shop
+        run: npm run typecheck
+      - name: Unit tests
+        working-directory: apps/shop
+        run: npm test
+      - name: Browser tests
+        working-directory: apps/shop
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx playwright install --with-deps chromium && npm run e2e -- --trace off
 
   # Browser tests of the customer and manager apps against a real backend with
   # the demo catalog: the order path from "buy now" to delivered, products, cart.

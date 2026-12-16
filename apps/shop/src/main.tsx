@@ -1,0 +1,126 @@
+import { hydrate, LocationProvider, Route, Router } from "preact-iso"
+import { Footer, Header } from "./components/ui"
+import { CatalogContext, checkForUpdate, loadCatalog, media } from "./lib/catalog"
+import { priceOf } from "./lib/pricing"
+import type { Catalog } from "./lib/types"
+import { CartPage } from "./pages/Cart"
+import { Home } from "./pages/Home"
+import { BrandPage, CategoryPage, NewPage, OffersPage } from "./pages/Listing"
+import { NotFound } from "./pages/NotFound"
+import { ProductPage } from "./pages/Product"
+import { SearchPage } from "./pages/Search"
+import "./style.css"
+
+export function App({ catalog }: { catalog: Catalog }) {
+  return (
+    <CatalogContext.Provider value={catalog}>
+      <LocationProvider>
+        <Header />
+        <Router onRouteChange={() => window.scrollTo(0, 0)}>
+          <Route path="/" component={Home} />
+          <Route path="/c/:slug" component={CategoryPage} />
+          <Route path="/b/:handle" component={BrandPage} />
+          <Route path="/p/:handle" component={ProductPage} />
+          <Route path="/offers" component={OffersPage} />
+          <Route path="/new" component={NewPage} />
+          <Route path="/search" component={SearchPage} />
+          <Route path="/cart" component={CartPage} />
+          <Route default component={NotFound} />
+        </Router>
+        <Footer />
+      </LocationProvider>
+    </CatalogContext.Provider>
+  )
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("app")) {
+  loadCatalog()
+    .then((catalog) => hydrate(<App catalog={catalog} />, document.getElementById("app")!))
+    .catch(() => {
+      /* offline with nothing cached: the prerendered page stays readable */
+    })
+  if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register("/sw.js")
+  // A newer catalog is fetched now (the service worker keeps it) and used on the next page load.
+  const check = () =>
+    checkForUpdate().then((v) => {
+      if (v) loadCatalog(v).catch(() => {})
+    })
+  setTimeout(check, 4000)
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && check())
+}
+
+/* ---------- build time: every page is rendered to static HTML ---------- */
+
+declare global {
+  // set by vite.config.ts while building
+  var __SPIR_CATALOG__: Catalog | undefined
+  var __SPIR_SITE__: string | undefined
+}
+
+type Head = { title: string; description: string; image?: string; jsonLd?: object; noindex?: boolean }
+
+function headFor(c: Catalog, path: string): Head {
+  const site = "سبير"
+  const [, kind, id] = path.split("/")
+  if (kind === "p") {
+    const p = c.products.find((x) => x.handle === id)
+    if (p) {
+      const brand = c.brands.find((b) => b.handle === p.brand)
+      const { now } = priceOf(p)
+      return {
+        title: `${p.title} | ${site}`,
+        description: p.description,
+        image: media(p.images[0], 800),
+        jsonLd: {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: p.title,
+          description: p.description,
+          image: p.images.map((i) => media(i, 800)),
+          ...(brand ? { brand: { "@type": "Brand", name: brand.title } } : {}),
+          offers: { "@type": "Offer", priceCurrency: "IQD", price: now, availability: "https://schema.org/InStock" },
+        },
+      }
+    }
+  }
+  if (kind === "c") {
+    const x = c.categories.find((y) => y.slug === id)
+    if (x) return { title: `${x.title} | ${site}`, description: `تسوقي ${x.title} الأصلية من سبير، توصيل لكل العراق والدفع عند الاستلام.` }
+  }
+  if (kind === "b") {
+    const x = c.brands.find((y) => y.handle === id)
+    if (x) return { title: `${x.title} | ${site}`, description: `منتجات ${x.title} الأصلية في العراق من سبير.` }
+  }
+  if (path === "/offers") return { title: `العروض | ${site}`, description: "خصومات الأسبوع على مستحضرات التجميل الأصلية." }
+  if (path === "/new") return { title: `وصل حديثاً | ${site}`, description: "أحدث المنتجات في سبير." }
+  if (path === "/search") return { title: `البحث | ${site}`, description: "ابحثي في منتجات سبير.", noindex: true }
+  if (path === "/cart") return { title: `السلة | ${site}`, description: "سلة التسوق.", noindex: true }
+  if (path === "/") return { title: `${site} | مستحضرات تجميل أصلية في العراق`, description: "مستحضرات تجميل وعناية أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام." }
+  return { title: `الصفحة غير موجودة | ${site}`, description: "", noindex: true }
+}
+
+export async function prerender(data: { url: string }) {
+  const { default: render } = await import("preact-iso/prerender")
+  const catalog = globalThis.__SPIR_CATALOG__
+  if (!catalog) throw new Error("__SPIR_CATALOG__ is not set: build with vite.config.ts")
+  const { html, links } = await render(<App catalog={catalog} />)
+  const path = data.url.split("?")[0]
+  const h = headFor(catalog, path)
+  const site = globalThis.__SPIR_SITE__ ?? ""
+  const abs = (u: string) => (u.startsWith("http") ? u : site + u)
+  const elements = new Set<object>([
+    { type: "meta", props: { name: "description", content: h.description } },
+    { type: "meta", props: { property: "og:title", content: h.title } },
+    { type: "meta", props: { property: "og:description", content: h.description } },
+    { type: "meta", props: { property: "og:locale", content: "ar_IQ" } },
+  ])
+  if (site && !h.noindex) elements.add({ type: "link", props: { rel: "canonical", href: abs(path) } })
+  if (h.image) elements.add({ type: "meta", props: { property: "og:image", content: abs(h.image) } })
+  if (h.noindex) elements.add({ type: "meta", props: { name: "robots", content: "noindex" } })
+  if (h.jsonLd) elements.add({ type: "script", props: { type: "application/ld+json" }, children: JSON.stringify(h.jsonLd).replace(/</g, "\\u003c") })
+  return {
+    html,
+    links: new Set([...(links ?? [])].filter((l) => l.startsWith("/") && !l.includes("?"))),
+    head: { lang: "ar", title: h.title, elements },
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@spir/shop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Spir Shop web app and site, built for Cloudflare: prerendered static pages, catalog JSON, images on R2, a small Worker for /api only.",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "images": "node scripts/images.mjs",
+    "dev": "npm run data && vite",
+    "build": "npm run data && vite build && node scripts/after-build.mjs",
+    "preview": "wrangler dev --port 8788",
+    "media:local": "node scripts/upload-media.mjs --local",
+    "media:remote": "node scripts/upload-media.mjs --remote",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "preact": "10.29.8",
+    "preact-iso": "2.12.2",
+    "preact-render-to-string": "6.8.3"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.20",
+    "@cloudflare/workers-types": "5.20261123.1",
+    "@playwright/test": "1.63.0",
+    "@preact/preset-vite": "2.10.6",
+    "@types/node": "22.20.8",
+    "sharp": "0.35.6",
+    "typescript": "~6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}
