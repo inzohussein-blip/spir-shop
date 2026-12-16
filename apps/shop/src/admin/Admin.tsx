@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "preact/hooks"
 import { api, type Me, meCache } from "../lib/api"
 import type { Banner, Brand, Category, Product, Settings } from "../lib/types"
 import { SignIn } from "../pages/Account"
+import { Dashboard } from "./Dashboard"
 import { OrdersView } from "./Orders"
 import { ProductEditor, ProductsView } from "./Products"
 import { StoreView } from "./Store"
@@ -20,9 +21,12 @@ export type AdminCatalog = {
 
 /** Navigation inside the panel uses the URL hash, so /admin is one static page. */
 function useHash(): [string, (h: string) => void] {
-  const [hash, setHash] = useState(() => location.hash.slice(1) || "orders")
+  const [hash, setHash] = useState(() => location.hash.slice(1) || "home")
   useEffect(() => {
-    const on = () => setHash(location.hash.slice(1) || "orders")
+    const on = () => {
+      setHash(location.hash.slice(1) || "home")
+      scrollTo(0, 0)
+    }
     addEventListener("hashchange", on)
     return () => removeEventListener("hashchange", on)
   }, [])
@@ -42,19 +46,28 @@ export default function Admin() {
       .catch(() => setMe(null))
   }, [])
 
-  if (me === undefined) return <main class="page center muted">جاري التحميل…</main>
-  if (!me) return <SignIn title="دخول الإدارة" setupCode={needsOwner} onDone={setMe} />
-  if (me.role === "customer")
-    return (
-      <main class="page narrow center">
-        <h1>هذي الصفحة للإدارة فقط</h1>
-        <p class="muted">حسابك حساب زبون. المالك يقدر يضيفك من إعدادات المتجر.</p>
-        <a class="btn" href="/">
-          المتجر
+  if (me && me.role !== "customer") return <Panel me={me} />
+  return (
+    <>
+      <header class="admin-top">
+        <a class="logo" href="/">
+          SPIR
         </a>
-      </main>
-    )
-  return <Panel me={me} />
+        <span class="muted small">الإدارة</span>
+      </header>
+      {me === undefined ? <main class="page center muted">جاري التحميل…</main> : null}
+      {me === null ? <SignIn title="دخول الإدارة" setupCode={needsOwner} onDone={setMe} /> : null}
+      {me?.role === "customer" ? (
+        <main class="page narrow center">
+          <h1>هذي الصفحة للإدارة فقط</h1>
+          <p class="muted">حسابك حساب زبون. المالك يقدر يضيفك من إعدادات المتجر.</p>
+          <a class="btn" href="/">
+            المتجر
+          </a>
+        </main>
+      ) : null}
+    </>
+  )
 }
 
 function Panel({ me }: { me: Me }) {
@@ -81,48 +94,65 @@ function Panel({ me }: { me: Me }) {
     }
   }
 
-  const [view, arg] = hash.split("/")
-  const tab = (id: string, label: string) => (
-    <a href={`#${id}`} class={view === id || (id === "products" && view === "product") ? "on" : ""}>
+  const [raw, arg] = hash.split("/")
+  const view = ["home", "orders", "products", "product", "store"].includes(raw) ? raw : "home"
+  const section = view === "product" ? "products" : view
+  const tab = (id: string, label: string, icon: string) => (
+    <a href={`#${id}`} class={section === id ? "on" : ""} aria-current={section === id ? "page" : undefined}>
+      <span class="admin-ico" aria-hidden="true">
+        {icon}
+      </span>
       {label}
     </a>
   )
 
   return (
     <div class="admin">
-      <div class="admin-bar">
-        <nav class="admin-tabs">
-          {tab("orders", "الطلبات")}
-          {tab("products", "المنتجات")}
-          {tab("store", "المتجر")}
-        </nav>
+      <header class="admin-top">
+        <a class="logo" href="#home">
+          SPIR
+        </a>
+        <span class="muted small">الإدارة</span>
+        <span class="grow" />
         {catalog?.dirty ? (
           <button class="btn small-btn" onClick={publish} disabled={publishing} data-testid="publish">
             {publishing ? "جاري النشر…" : "انشر التغييرات"}
           </button>
         ) : catalog ? (
-          <span class="muted small">منشور ✓</span>
+          <span class="published">منشور ✓</span>
         ) : null}
+        <a class="btn ghost small-btn plain" href="/" target="_blank" rel="noopener">
+          المتجر ↗
+        </a>
+      </header>
+      <nav class="admin-nav" aria-label="أقسام الإدارة">
+        {tab("home", "الرئيسية", "⌂")}
+        {tab("orders", "الطلبات", "▤")}
+        {tab("products", "المنتجات", "◫")}
+        {tab("store", "الإعدادات", "⚙")}
+      </nav>
+      <div class="admin-main">
+        {error ? (
+          <p class="error" role="alert" onClick={() => setError("")}>
+            {error}
+          </p>
+        ) : null}
+        {view === "home" ? <Dashboard me={me} catalog={catalog} onPublish={publish} publishing={publishing} /> : null}
+        {view === "orders" ? <OrdersView key={arg ?? ""} initial={arg ?? "new"} /> : null}
+        {catalog && view === "products" ? <ProductsView catalog={catalog} /> : null}
+        {catalog && view === "product" ? (
+          <ProductEditor
+            catalog={catalog}
+            handle={arg ? decodeURIComponent(arg) : null}
+            onSaved={() => {
+              reload()
+              go("products")
+            }}
+          />
+        ) : null}
+        {catalog && view === "store" ? <StoreView catalog={catalog} me={me} section={arg} onSaved={reload} /> : null}
+        {!catalog && (view === "products" || view === "product" || view === "store") ? <p class="muted center pad">جاري التحميل…</p> : null}
       </div>
-      {error ? (
-        <p class="error" onClick={() => setError("")}>
-          {error}
-        </p>
-      ) : null}
-      {view === "orders" ? <OrdersView /> : null}
-      {catalog && view === "products" ? <ProductsView catalog={catalog} /> : null}
-      {catalog && view === "product" ? (
-        <ProductEditor
-          catalog={catalog}
-          handle={arg ? decodeURIComponent(arg) : null}
-          onSaved={() => {
-            reload()
-            go("products")
-          }}
-        />
-      ) : null}
-      {catalog && view === "store" ? <StoreView catalog={catalog} me={me} onSaved={reload} /> : null}
-      {!catalog && view !== "orders" ? <p class="muted center pad">جاري التحميل…</p> : null}
     </div>
   )
 }

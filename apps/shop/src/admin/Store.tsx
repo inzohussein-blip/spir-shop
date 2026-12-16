@@ -5,38 +5,58 @@ import type { Banner, Brand, Category } from "../lib/types"
 import type { AdminCatalog } from "./Admin"
 import { uploadPhoto } from "./images"
 
-/** Store settings: delivery, categories, brands, banners and staff. Each box saves on its own. */
-export function StoreView({ catalog, me, onSaved }: { catalog: AdminCatalog; me: Me; onSaved: () => void }) {
+const SECTIONS = [
+  ["delivery", "التوصيل"],
+  ["banners", "البانرات"],
+  ["categories", "الأقسام"],
+  ["brands", "الماركات"],
+  ["staff", "فريق الإدارة"],
+] as const
+
+/** Store settings, one section at a time (#store/<section>). Each box saves on its own. */
+export function StoreView({ catalog, me, section, onSaved }: { catalog: AdminCatalog; me: Me; section?: string; onSaved: () => void }) {
+  const on = SECTIONS.some(([id]) => id === section) ? section : "delivery"
   return (
     <section class="store">
-      <Delivery catalog={catalog} onSaved={onSaved} />
-      <Banners catalog={catalog} onSaved={onSaved} />
-      <ListEditor<Category>
-        title="الأقسام"
-        items={catalog.categories}
-        keyName="slug"
-        fields={[
-          ["title", "الاسم"],
-          ["slug", "الرابط (إنكليزي)"],
-        ]}
-        blank={{ slug: "", title: "" }}
-        save={(categories) => api("/api/admin/store", { method: "PUT", body: { categories } })}
-        onSaved={onSaved}
-      />
-      <ListEditor<Brand>
-        title="الماركات"
-        items={catalog.brands}
-        keyName="handle"
-        fields={[
-          ["title", "الاسم"],
-          ["handle", "الرابط (إنكليزي)"],
-          ["origin", "البلد"],
-        ]}
-        blank={{ handle: "", title: "", origin: "" }}
-        save={(brands) => api("/api/admin/store", { method: "PUT", body: { brands } })}
-        onSaved={onSaved}
-      />
-      <Staff me={me} />
+      <nav class="chips scroll" aria-label="أقسام الإعدادات">
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#store/${id}`} class={on === id ? "chip on" : "chip"}>
+            {label}
+          </a>
+        ))}
+      </nav>
+      {on === "delivery" ? <Delivery catalog={catalog} onSaved={onSaved} /> : null}
+      {on === "banners" ? <Banners catalog={catalog} onSaved={onSaved} /> : null}
+      {on === "categories" ? (
+        <ListEditor<Category>
+          title="الأقسام"
+          items={catalog.categories}
+          keyName="slug"
+          fields={[
+            ["title", "الاسم"],
+            ["slug", "الرابط (إنكليزي)"],
+          ]}
+          blank={{ slug: "", title: "" }}
+          save={(categories) => api("/api/admin/store", { method: "PUT", body: { categories } })}
+          onSaved={onSaved}
+        />
+      ) : null}
+      {on === "brands" ? (
+        <ListEditor<Brand>
+          title="الماركات"
+          items={catalog.brands}
+          keyName="handle"
+          fields={[
+            ["title", "الاسم"],
+            ["handle", "الرابط (إنكليزي)"],
+            ["origin", "البلد"],
+          ]}
+          blank={{ handle: "", title: "", origin: "" }}
+          save={(brands) => api("/api/admin/store", { method: "PUT", body: { brands } })}
+          onSaved={onSaved}
+        />
+      ) : null}
+      {on === "staff" ? <Staff me={me} /> : null}
     </section>
   )
 }

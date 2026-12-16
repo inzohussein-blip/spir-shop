@@ -1,19 +1,35 @@
-import { useState } from "preact/hooks"
+import { useEffect, useRef, useState } from "preact/hooks"
 import { useLocation, useRoute } from "preact-iso"
 import { Grid, Img } from "../components/ui"
 import { productByHandle, useCatalog } from "../lib/catalog"
 import { cart } from "../lib/cart"
 import { iqd } from "../lib/format"
 import { percentOff, priceOf } from "../lib/pricing"
+import { showToast } from "../lib/toast"
 import { NotFound } from "./NotFound"
 
+/** Keyed by handle: moving to another product starts with its first shade or size. */
 export function ProductPage() {
   const { params } = useRoute()
+  return <ProductView key={params.handle} handle={params.handle} />
+}
+
+function ProductView({ handle }: { handle: string }) {
   const { route } = useLocation()
   const c = useCatalog()
-  const p = productByHandle(c, params.handle)
+  const p = productByHandle(c, handle)
   const [variant, setVariant] = useState(0)
   const [added, setAdded] = useState(false)
+  // The bottom buy bar shows once the page's own buttons scroll out of view.
+  const actions = useRef<HTMLDivElement>(null)
+  const [bar, setBar] = useState(false)
+  useEffect(() => {
+    const el = actions.current
+    if (!el || !("IntersectionObserver" in window)) return
+    const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
   if (!p) return <NotFound />
 
   const v = p.variants[Math.min(variant, p.variants.length - 1)]
@@ -28,6 +44,11 @@ export function ProductPage() {
     cart.add(p.handle, v.title)
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
+    showToast(single ? "انضاف للسلة ✓" : `انضاف للسلة: ${v.title} ✓`, { href: "/cart", label: "عرض السلة" })
+  }
+  const buyNow = () => {
+    cart.add(p.handle, v.title)
+    route("/cart")
   }
 
   return (
@@ -81,18 +102,11 @@ export function ProductPage() {
             </div>
           ) : null}
 
-          <div class="actions">
+          <div class="actions" ref={actions}>
             <button class="btn" onClick={add} data-testid="add-to-cart">
               {added ? "انضافت للسلة ✓" : "أضف للسلة"}
             </button>
-            <button
-              class="btn ghost"
-              onClick={() => {
-                cart.add(p.handle, v.title)
-                route("/cart")
-              }}
-              data-testid="buy-now"
-            >
+            <button class="btn ghost" onClick={buyNow} data-testid="buy-now">
               اشتري الآن
             </button>
           </div>
@@ -113,6 +127,15 @@ export function ProductPage() {
           <Grid products={related} />
         </section>
       ) : null}
+      <div class={bar ? "buybar on" : "buybar"} aria-hidden="true">
+        <div class="price">
+          <span class={was ? "now sale" : "now"}>{iqd(now)}</span>
+          {was ? <s class="was">{iqd(was)}</s> : null}
+        </div>
+        <button class="btn" tabIndex={-1} onClick={add}>
+          {added ? "انضافت ✓" : "أضف للسلة"}
+        </button>
+      </div>
     </main>
   )
 }

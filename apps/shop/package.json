@@ -8,7 +8,7 @@
     "data": "node scripts/build-data.mjs",
     "images": "node scripts/images.mjs",
     "dev": "npm run data && vite",
-    "build": "npm run data && vite build && node scripts/after-build.mjs",
+    "build": "npm run data && npm run images && vite build && node scripts/after-build.mjs",
     "preview": "wrangler dev --port 8788 --ip 127.0.0.1",
     "media:local": "node scripts/upload-media.mjs --local",
     "media:remote": "node scripts/upload-media.mjs --remote",

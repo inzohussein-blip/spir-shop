@@ -1,6 +1,6 @@
 // Runs after `vite build`: 404 page, robots.txt (known bots only), sitemap.xml, llms.txt, _headers.
 import { createHash } from "node:crypto"
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 
 const dist = new URL("../dist/", import.meta.url)
 const catalog = JSON.parse(readFileSync(new URL("data/catalog.json", dist), "utf8"))
@@ -11,6 +11,10 @@ const write = (name, text) => writeFileSync(new URL(name, dist), text)
 const swPath = new URL("sw.js", dist)
 const build = createHash("sha256").update(readFileSync(new URL("index.html", dist))).update(catalog.version).digest("hex").slice(0, 10)
 writeFileSync(swPath, readFileSync(swPath, "utf8").replace("__BUILD__", build))
+
+// Built photos ship as static files under /m (see vite.config.ts): no Worker request per photo.
+const media = new URL("../build/media/", import.meta.url)
+if (existsSync(media)) cpSync(media, new URL("m/", dist), { recursive: true })
 
 // Cloudflare serves /404.html with status 404 for paths that match nothing.
 if (existsSync(new URL("404/index.html", dist))) {
@@ -86,6 +90,8 @@ write(
     "  Cache-Control: no-cache",
     "/sw.js",
     "  Cache-Control: no-cache",
+    "/m/*",
+    "  Cache-Control: public, max-age=31536000, immutable",
     "/icons/*",
     "  Cache-Control: public, max-age=604800",
     "",

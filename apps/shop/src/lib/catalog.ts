@@ -10,6 +10,7 @@ import type { Catalog, Product } from "./types"
 
 declare const __CATALOG_VERSION__: string
 declare const __MEDIA_BASE__: string
+declare const __STATIC_MEDIA__: string[]
 
 const CHECK_EVERY = 30 * 60 * 1000
 const KEY_VERSION = "spir.catalog.version"
@@ -65,8 +66,10 @@ export async function checkForUpdate(now = Date.now()): Promise<string | null> {
   }
 }
 
-/** URL of a sized image on the media store (R2). */
-export const media = (key: string, width: number) => `${__MEDIA_BASE__}/${key}-${width}.webp`
+const shipped = new Set(__STATIC_MEDIA__)
+
+/** URL of a sized image: shipped with the site when it existed at build time (free), else R2. */
+export const media = (key: string, width: number) => `${shipped.has(key) ? "/m" : __MEDIA_BASE__}/${key}-${width}.webp`
 
 export const CatalogContext = createContext<Catalog | null>(null)
 

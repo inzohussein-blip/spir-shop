@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks"
 import { Img } from "../components/ui"
 import { api, dateAr, STATUS } from "../lib/api"
 import { iqd } from "../lib/format"
+import type { Summary } from "./Dashboard"
 
 type Item = { handle: string; title: string; variant: string; qty: number; unit: number; image?: string }
 export type Order = {
@@ -19,12 +20,11 @@ export type Order = {
   total: number
   admin_note: string
 }
-type Summary = { byStatus: Record<string, number>; week: { orders: number; sales: number; today: number } }
 
 const FLOW = ["new", "confirmed", "shipped", "delivered"]
 
-export function OrdersView() {
-  const [status, setStatus] = useState("new")
+export function OrdersView({ initial = "new" }: { initial?: string }) {
+  const [status, setStatus] = useState(initial)
   const [q, setQ] = useState("")
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [more, setMore] = useState(false)
@@ -47,31 +47,18 @@ export function OrdersView() {
     setOrders(null)
     load()
   }, [status])
-  useEffect(() => {
-    api<Summary>("/api/admin/summary").then(setSummary).catch(() => {})
-  }, [])
+  const counts = () => api<Summary>("/api/admin/summary").then(setSummary).catch(() => {})
+  useEffect(() => void counts(), [])
 
-  const update = (o: Order) => setOrders((list) => list?.map((x) => (x.id === o.id ? o : x)) ?? null)
+  // The card stays where it is until the list is reloaded; the counts on the chips update now.
+  const update = (o: Order) => {
+    setOrders((list) => list?.map((x) => (x.id === o.id ? o : x)) ?? null)
+    counts()
+  }
 
   return (
     <section>
-      {summary ? (
-        <div class="kpis">
-          <div>
-            <strong>{summary.week.today}</strong>
-            <span>طلبات اليوم</span>
-          </div>
-          <div>
-            <strong>{summary.week.orders}</strong>
-            <span>طلبات ٧ أيام</span>
-          </div>
-          <div>
-            <strong>{iqd(summary.week.sales)}</strong>
-            <span>مبيعات ٧ أيام</span>
-          </div>
-        </div>
-      ) : null}
-      <div class="chips">
+      <div class="chips scroll">
         {["new", "confirmed", "shipped", "delivered", "cancelled", ""].map((s) => (
           <button key={s} class={status === s ? "chip on" : "chip"} onClick={() => setStatus(s)}>
             {s ? STATUS[s] : "الكل"}

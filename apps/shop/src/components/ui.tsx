@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact"
 import { useLocation } from "preact-iso"
-import { totals } from "../lib/pricing"
 import { media, useCatalog } from "../lib/catalog"
 import { useCart } from "../lib/cart"
 import { iqd } from "../lib/format"
-import { percentOff, priceOf } from "../lib/pricing"
+import { percentOff, priceOf, totals } from "../lib/pricing"
+import { hideToast, useToast } from "../lib/toast"
 import type { Product } from "../lib/types"
 
 /** Sized photo from the media store: the browser picks the smallest that fits. */
@@ -100,10 +100,35 @@ function SearchIcon() {
   )
 }
 
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+      <path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+    </svg>
+  )
+}
+
+function GridIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+      <path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+    </svg>
+  )
+}
+
+/** The cart count, shared by the header and the bottom bar. */
+function useCartCount() {
+  return totals(useCatalog(), useCart()).count
+}
+
+/** Pages where the category strip helps; on the others the header stays one line. */
+const showsCategories = (path: string) => path === "/" || /^\/(c|b)\//.test(path) || path === "/offers" || path === "/new"
+
 export function Header() {
   const catalog = useCatalog()
-  const count = totals(catalog, useCart()).count
-  const { path } = useLocation()
+  const count = useCartCount()
+  const { path, query } = useLocation()
+  if (path === "/admin") return null
   return (
     <header class="header">
       <div class="header-row">
@@ -112,7 +137,7 @@ export function Header() {
         </a>
         <form class="search" action="/search" role="search">
           <SearchIcon />
-          <input name="q" type="search" placeholder="ابحثي عن منتج أو ماركة" aria-label="بحث" />
+          <input name="q" type="search" placeholder="ابحثي عن منتج أو ماركة" aria-label="بحث" value={path === "/search" ? (query.q ?? "") : undefined} />
         </form>
         <a class="account-link" href="/account" aria-label="حسابي" data-testid="account-link">
           <UserIcon />
@@ -122,20 +147,61 @@ export function Header() {
           {count ? <span class="cart-count">{count}</span> : null}
         </a>
       </div>
-      <nav class="cats" aria-label="الأقسام">
-        <a href="/offers" class={path === "/offers" ? "on" : ""}>
-          العروض
-        </a>
-        <a href="/new" class={path === "/new" ? "on" : ""}>
-          وصل حديثاً
-        </a>
-        {catalog.categories.map((c) => (
-          <a key={c.slug} href={`/c/${c.slug}`} class={path === `/c/${c.slug}` ? "on" : ""}>
-            {c.title}
+      {showsCategories(path) ? (
+        <nav class="cats" aria-label="الأقسام">
+          <a href="/offers" class={path === "/offers" ? "on" : ""}>
+            العروض
           </a>
-        ))}
-      </nav>
+          <a href="/new" class={path === "/new" ? "on" : ""}>
+            وصل حديثاً
+          </a>
+          {catalog.categories.map((c) => (
+            <a key={c.slug} href={`/c/${c.slug}`} class={path === `/c/${c.slug}` ? "on" : ""}>
+              {c.title}
+            </a>
+          ))}
+        </nav>
+      ) : null}
     </header>
+  )
+}
+
+/** App-style tabs on phones. The product page and the cart show their own buy bar instead. */
+export function BottomNav() {
+  const count = useCartCount()
+  const { path } = useLocation()
+  if (path === "/admin" || path === "/cart" || path.startsWith("/p/")) return null
+  const tab = (href: string, label: string, icon: preact.JSX.Element, on: boolean, badge = 0) => (
+    <a href={href} class={on ? "on" : ""} aria-current={on ? "page" : undefined}>
+      <span class="tab-icon">
+        {icon}
+        {badge ? <span class="cart-count">{badge}</span> : null}
+      </span>
+      {label}
+    </a>
+  )
+  return (
+    <nav class="bottom-nav" aria-label="التنقل">
+      {tab("/", "الرئيسية", <HomeIcon />, path === "/")}
+      {tab("/categories", "الأقسام", <GridIcon />, path === "/categories" || /^\/(c|b)\//.test(path))}
+      {tab("/cart", "السلة", <CartIcon />, false, count)}
+      {tab("/account", "حسابي", <UserIcon />, path === "/account")}
+    </nav>
+  )
+}
+
+export function ToastHost() {
+  const t = useToast()
+  if (!t) return null
+  return (
+    <div class="toast" role="status" key={t.id}>
+      <span>{t.text}</span>
+      {t.href ? (
+        <a href={t.href} onClick={hideToast}>
+          {t.action}
+        </a>
+      ) : null}
+    </div>
   )
 }
 

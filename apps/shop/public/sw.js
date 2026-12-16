@@ -74,5 +74,5 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate" && same) return e.respondWith(page(req))
   if (same && url.pathname.startsWith("/assets/")) return e.respondWith(cacheFirst(req, STATIC))
   if (same && url.pathname === "/data/catalog.json") return e.respondWith(cacheFirst(req, STATIC))
-  if (req.destination === "image" || (same && url.pathname.startsWith("/img/"))) return e.respondWith(cacheFirst(req, IMAGES))
+  if (req.destination === "image" || (same && /^\/(img|m)\//.test(url.pathname))) return e.respondWith(cacheFirst(req, IMAGES))
 })

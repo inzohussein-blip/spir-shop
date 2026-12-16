@@ -1,11 +1,12 @@
 import { render } from "preact"
 import { hydrate, lazy, LocationProvider, Route, Router } from "preact-iso"
-import { Footer, Header } from "./components/ui"
+import { BottomNav, Footer, Header, ToastHost } from "./components/ui"
 import { CatalogContext, checkForUpdate, isFirstVisit, loadCatalog, media } from "./lib/catalog"
 import { priceOf } from "./lib/pricing"
 import type { Catalog } from "./lib/types"
 import { AccountPage } from "./pages/Account"
 import { CartPage } from "./pages/Cart"
+import { CategoriesPage } from "./pages/Categories"
 import { Home } from "./pages/Home"
 import { BrandPage, CategoryPage, NewPage, OffersPage } from "./pages/Listing"
 import { NotFound } from "./pages/NotFound"
@@ -23,6 +24,7 @@ export function App({ catalog }: { catalog: Catalog }) {
         <Header />
         <Router onRouteChange={() => window.scrollTo(0, 0)}>
           <Route path="/" component={Home} />
+          <Route path="/categories" component={CategoriesPage} />
           <Route path="/c/:slug" component={CategoryPage} />
           <Route path="/b/:handle" component={BrandPage} />
           <Route path="/p/:handle" component={ProductPage} />
@@ -35,6 +37,8 @@ export function App({ catalog }: { catalog: Catalog }) {
           <Route default component={NotFound} />
         </Router>
         <Footer />
+        <BottomNav />
+        <ToastHost />
       </LocationProvider>
     </CatalogContext.Provider>
   )
@@ -49,9 +53,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined" && document
     .then((catalog) => {
       const root = document.getElementById("app")!
       // The HTML was rendered from the build's catalog. With a newer published one,
-      // render fresh: hydrate keeps the old prices and texts in place.
-      if (catalog.version === __CATALOG_VERSION__) hydrate(<App catalog={catalog} />, root)
-      else render(<App catalog={catalog} />, root)
+      // render fresh: hydrate keeps the old prices and texts in place. The admin
+      // panel depends on who is signed in, so its static HTML is only a placeholder.
+      const admin = location.pathname === "/admin"
+      if (catalog.version === __CATALOG_VERSION__ && !admin) hydrate(<App catalog={catalog} />, root)
+      else {
+        if (admin) root.textContent = ""
+        render(<App catalog={catalog} />, root)
+      }
     })
     .catch(() => {
       /* offline with nothing cached: the prerendered page stays readable */
@@ -111,6 +120,7 @@ function headFor(c: Catalog, path: string): Head {
     if (x) return { title: `${x.title} | ${site}`, description: `منتجات ${x.title} الأصلية في العراق من سبير.` }
   }
   if (path === "/offers") return { title: `العروض | ${site}`, description: "خصومات الأسبوع على مستحضرات التجميل الأصلية." }
+  if (path === "/categories") return { title: `الأقسام | ${site}`, description: "كل أقسام وماركات سبير." }
   if (path === "/new") return { title: `وصل حديثاً | ${site}`, description: "أحدث المنتجات في سبير." }
   if (path === "/search") return { title: `البحث | ${site}`, description: "ابحثي في منتجات سبير.", noindex: true }
   if (path === "/account") return { title: `حسابي | ${site}`, description: "حسابك وطلباتك.", noindex: true }

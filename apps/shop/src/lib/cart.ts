@@ -36,6 +36,12 @@ export const cart = {
   setQty(handle: string, variant: string, qty: number) {
     write(read().flatMap((l) => (l.handle === handle && l.variant === variant ? (qty > 0 ? [{ ...l, qty: Math.min(qty, 20) }] : []) : [l])))
   },
+  /** Drops lines whose product or variant left the catalog. */
+  drop(gone: CartLine[]) {
+    const key = (l: CartLine) => `${l.handle}|${l.variant}`
+    const out = new Set(gone.map(key))
+    write(read().filter((l) => !out.has(key(l))))
+  },
   clear: () => write([]),
 }
 

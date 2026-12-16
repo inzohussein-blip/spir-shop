@@ -61,6 +61,7 @@ test("the owner sets up the panel, handles an order and publishes a price change
   await page.getByLabel("رقم الهاتف").fill("07700000001")
   await page.getByLabel("كلمة السر").fill("owner-password-1")
   await page.getByTestId("auth-submit").click()
+  await page.getByRole("link", { name: "الطلبات", exact: true }).click()
 
   const card = page.getByTestId(`order-${id}`)
   await expect(card).toBeVisible()

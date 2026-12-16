@@ -155,20 +155,31 @@ export async function adminRoutes(req: Request, url: URL, env: Env): Promise<Res
   return fail("غير موجود", 404)
 }
 
+/** Order counts by status, and orders and sales for each of the last 7 days (Baghdad time, cancelled left out). */
 async function summary(env: Env) {
-  const now = Date.now()
+  const DAY = 86_400_000
   const H3 = 3 * 3_600_000 // Baghdad is UTC+3
-  const dayStart = Math.floor((now + H3) / 86_400_000) * 86_400_000 - H3
-  const since = now - 7 * 86_400_000
-  const [byStatus, week] = await Promise.all([
+  const today = Math.floor((Date.now() + H3) / DAY)
+  const since = (today - 6) * DAY - H3
+  const [byStatus, perDay] = await Promise.all([
     env.DB.prepare("SELECT status, COUNT(*) AS n FROM orders GROUP BY status").all<{ status: string; n: number }>(),
     env.DB.prepare(
-      "SELECT COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(CASE WHEN created_at >= ?2 THEN 1 ELSE 0 END), 0) AS today FROM orders WHERE created_at >= ?1 AND status != 'cancelled'",
+      "SELECT CAST((created_at + ?2) / 86400000 AS INTEGER) AS d, COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales FROM orders WHERE created_at >= ?1 AND status != 'cancelled' GROUP BY d",
     )
-      .bind(since, dayStart)
-      .first<{ orders: number; sales: number; today: number }>(),
+      .bind(since, H3)
+      .all<{ d: number; orders: number; sales: number }>(),
   ])
-  return json({ byStatus: Object.fromEntries(byStatus.results.map((r) => [r.status, r.n])), week })
+  const found = new Map(perDay.results.map((r) => [Number(r.d), r]))
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = today - 6 + i
+    return { day: d * DAY, orders: found.get(d)?.orders ?? 0, sales: found.get(d)?.sales ?? 0 }
+  })
+  const week = {
+    orders: days.reduce((n, d) => n + d.orders, 0),
+    sales: days.reduce((n, d) => n + d.sales, 0),
+    today: days[6].orders,
+  }
+  return json({ byStatus: Object.fromEntries(byStatus.results.map((r) => [r.status, r.n])), week, days })
 }
 
 async function staff(req: Request, url: URL, env: Env, user: User, id: string | undefined) {

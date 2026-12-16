@@ -36,9 +36,22 @@ function ListingView({ title, intro, products, brandFilter = true }: { title: st
     <main class="page">
       <h1>{title}</h1>
       {intro ? <p class="muted">{intro}</p> : null}
+      {brands.length > 1 ? (
+        <div class="chips scroll" role="group" aria-label="الماركة">
+          <button class={!brand ? "chip on" : "chip"} aria-pressed={!brand} onClick={() => setBrand(null)}>
+            الكل
+          </button>
+          {brands.map((b) => (
+            <button key={b.handle} class={brand === b.handle ? "chip on" : "chip"} aria-pressed={brand === b.handle} onClick={() => setBrand(b.handle)}>
+              {b.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div class="toolbar">
+        <span class="count">{`${shown.length} منتج`}</span>
         <label class="sort">
-          <span class="muted">ترتيب:</span>
+          <span>ترتيب</span>
           <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as Sort)}>
             {SORTS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -47,19 +60,6 @@ function ListingView({ title, intro, products, brandFilter = true }: { title: st
             ))}
           </select>
         </label>
-        {brands.length > 1 ? (
-          <div class="chips">
-            <button class={!brand ? "chip on" : "chip"} onClick={() => setBrand(null)}>
-              الكل
-            </button>
-            {brands.map((b) => (
-              <button key={b.handle} class={brand === b.handle ? "chip on" : "chip"} onClick={() => setBrand(b.handle)}>
-                {b.title}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <span class="muted count">{`${shown.length} منتج`}</span>
       </div>
       <Grid products={shown} />
     </main>
