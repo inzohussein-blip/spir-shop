@@ -58,3 +58,4 @@ Thumbs.db
 # Local Redis / TypeScript build state
 **/dump.rdb
 *.tsbuildinfo
+.deploy-bundle/
