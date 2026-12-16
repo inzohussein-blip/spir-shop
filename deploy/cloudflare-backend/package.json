@@ -1,0 +1,17 @@
+{
+  "name": "spir-shop-cloudflare-backend",
+  "private": true,
+  "description": "Optional: run the Medusa server on Cloudflare Containers (see docs/hosting-cloudflare.md)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "typescript": "^5.6.0"
+  }
+}

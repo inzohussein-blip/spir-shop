@@ -16,6 +16,8 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       branding: tenantBranding(t),
       features: tenantFeatures(t),
       settings: tenantSettings(t),
+      // which sign-in buttons the app shows
+      auth: { google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) },
     },
   })
 }

@@ -7,12 +7,29 @@ import { Platform, View } from "react-native"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import UpdatePrompts from "../components/UpdatePrompts"
 import { CartProvider, useCart } from "../lib/cart"
-import { StoreProvider } from "../lib/store"
+import { StoreProvider, useStore } from "../lib/store"
+import { CustomerProvider, useCustomer } from "../lib/customer"
+import { storeFetch } from "../lib/api"
 import { COLORS } from "../lib/config"
 import { DrawerProvider } from "../lib/drawer"
 import { openLink } from "../lib/links"
 import { syncPushToken } from "../lib/push"
 import { IS_ADMIN_APP } from "../lib/variant"
+
+/** Signed-in customer: orders placed from other devices show up in "My orders" too. */
+function AccountSync() {
+  const { customer } = useCustomer()
+  const { addOrder } = useStore()
+  useEffect(() => {
+    if (!customer) return
+    storeFetch<{ orders: { id: string }[] }>("/orders?fields=id&limit=50&order=-created_at")
+      .then(async ({ orders }) => {
+        for (const o of [...orders].reverse()) await addOrder(o.id)
+      })
+      .catch(() => undefined)
+  }, [customer?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
 
 /** Registers the push token (with the current cart) and opens links from tapped notifications. */
 function PushBridge() {
@@ -48,12 +65,14 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
+      <CustomerProvider>
       <CartProvider>
         {/* dir="rtl" makes react-native-web lay out right-to-left; native uses forcesRTL in app.json */}
         <View style={{ flex: 1, backgroundColor: COLORS.bg }} {...({ dir: "rtl" } as object)}>
           <StatusBar style="dark" />
           {/* the manager app doesn't register as a customer device */}
           {IS_ADMIN_APP ? null : <PushBridge />}
+          {IS_ADMIN_APP ? null : <AccountSync />}
           <DrawerProvider>
             {/* Every screen draws its own header (components/Header) to match the design */}
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORS.bg } }}>
@@ -65,6 +84,7 @@ export default function RootLayout() {
           <UpdatePrompts />
         </View>
       </CartProvider>
+      </CustomerProvider>
       </StoreProvider>
     </SafeAreaProvider>
   )

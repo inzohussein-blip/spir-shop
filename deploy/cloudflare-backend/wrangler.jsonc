@@ -1,0 +1,32 @@
+// OPTIONAL: the Medusa server on Cloudflare Containers (beta, needs the Workers Paid plan).
+// The recommended setup keeps the server on Railway; see docs/hosting-cloudflare.md.
+//
+// Deploy:  cd deploy/cloudflare-backend && npm install && npx wrangler deploy
+// Secrets: npx wrangler secret put DATABASE_URL   (and the others listed in src/index.ts)
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "spir-shop-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "MedusaServer",
+      // built from the repository root, same image as Railway
+      "image": "../../Dockerfile.backend",
+      "instance_type": "standard",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "MEDUSA", "class_name": "MedusaServer" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MedusaServer"] }],
+  // wakes the server every 10 minutes so scheduled jobs (abandoned-cart reminders) keep running
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    "NODE_ENV": "production",
+    "RUN_RELEASE_ON_START": "true",
+    "SEED_DEMO": "false"
+  }
+}

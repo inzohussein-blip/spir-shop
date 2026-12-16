@@ -1,0 +1,6 @@
+# Cloudflare Pages project for the web app (same Expo code as the Android/iOS app).
+# Build: npx expo export -p web  ->  dist/
+# Deploy: npx wrangler pages deploy dist   (or the GitHub workflow web-cloudflare.yml)
+name = "spir-shop-web"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"

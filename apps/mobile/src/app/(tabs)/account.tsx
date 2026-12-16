@@ -5,15 +5,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Icon, { IconName } from "../../components/Icon"
 import Text from "../../components/Text"
 import { COLORS, SHADOW, TAB_SPACE } from "../../lib/config"
+import { useCustomer } from "../../lib/customer"
 import { useStore } from "../../lib/store"
 
 /** Profile (design: "profile"): avatar, name, settings cog, then one card with the account rows. */
 export default function AccountScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { address, addresses, orderIds, wishlist, deleteAddress, features } = useStore()
-  const name = address ? `${address.firstName} ${address.lastName}`.trim() : "أهلاً بك"
-  const initial = address?.firstName?.trim()?.[0] ?? "S"
+  const { address, addresses, orderIds, wishlist, deleteAddress, features, tenant } = useStore()
+  const { customer, signOut } = useCustomer()
+  const accountName = customer ? `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim() : ""
+  const name = accountName || (address ? `${address.firstName} ${address.lastName}`.trim() : "أهلاً بك")
+  const initial = (accountName || address?.firstName || "S").trim()[0]
 
   const clearData = () => {
     const go = async () => {
@@ -32,7 +35,9 @@ export default function AccountScreen() {
     { icon: "credit-card", label: "طريقة الدفع", hint: "عند الاستلام", onPress: () => router.push("/about") },
     features.wishlist && { icon: "heart", label: "المفضلة", hint: wishlist.length ? String(wishlist.length) : undefined, onPress: () => router.push("/wishlist"), testID: "account-wishlist" },
     { icon: "star", label: "قيّمي التطبيق", onPress: () => router.push("/feedback"), testID: "account-feedback" },
-    { icon: "log-out", label: "مسح بياناتي من الجهاز", onPress: clearData },
+    customer
+      ? { icon: "log-out", label: "تسجيل الخروج", hint: customer.email, onPress: () => signOut(), testID: "account-sign-out" }
+      : { icon: "log-out", label: "مسح بياناتي من الجهاز", onPress: clearData },
   ]
   const rows = allRows.filter((r): r is Exclude<(typeof allRows)[number], false> => !!r)
 
@@ -44,12 +49,30 @@ export default function AccountScreen() {
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.sub}>{address?.phone || "بياناتك محفوظة على جهازك"}</Text>
+          <Text style={styles.sub}>{customer?.phone || customer?.email || address?.phone || "بياناتك محفوظة على جهازك"}</Text>
         </View>
         <Pressable onPress={() => router.push("/settings")} hitSlop={10} accessibilityLabel="الإعدادات" testID="open-settings">
           <Icon name="settings" size={22} color={COLORS.primaryDark} />
         </Pressable>
       </View>
+
+      {!customer && tenant?.auth?.google ? (
+        <Pressable style={styles.loginCard} onPress={() => router.push("/login")} testID="account-login">
+          <Icon name="log-in" size={20} color={COLORS.onPrimary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.loginTitle}>سجّل دخولك بحساب Google</Text>
+            <Text style={styles.loginSub}>طلباتك وعناوينك تنحفظ بحسابك وتشوفها من أي جهاز</Text>
+          </View>
+          <Icon name="chevron-left" size={20} color={COLORS.onPrimary} />
+        </Pressable>
+      ) : null}
+      {customer && !customer.phone ? (
+        <Pressable style={[styles.loginCard, { backgroundColor: COLORS.saleSoft }]} onPress={() => router.push("/complete-profile")} testID="account-add-phone">
+          <Icon name="phone" size={20} color={COLORS.sale} />
+          <Text style={[styles.loginTitle, { color: COLORS.text, flex: 1 }]}>أضف رقم هاتفك حتى نتواصل وياك بخصوص طلباتك</Text>
+          <Icon name="chevron-left" size={20} />
+        </Pressable>
+      ) : null}
 
       <View style={styles.card}>
         {rows.map((r, i) => (
@@ -76,5 +99,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14, height: 70, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#f2f2f2" },
   rowText: { flex: 1, fontSize: 15, fontWeight: "500" },
   hint: { fontSize: 12, color: COLORS.muted },
+  loginCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: COLORS.primary, borderRadius: 16, padding: 16, marginTop: -20 },
+  loginTitle: { color: COLORS.onPrimary, fontSize: 15, fontWeight: "700" },
+  loginSub: { color: COLORS.onPrimary, fontSize: 12, opacity: 0.85, marginTop: 2 },
   version: { textAlign: "center", fontSize: 11, color: "#c4c4c4" },
 })

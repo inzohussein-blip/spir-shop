@@ -1,0 +1,64 @@
+# Publishes the web app (PWA) to Cloudflare Pages.
+#
+# One-time setup (repository > Settings > Secrets and variables > Actions):
+#   secrets   CLOUDFLARE_API_TOKEN   token with "Cloudflare Pages: Edit"
+#             CLOUDFLARE_ACCOUNT_ID
+#   variables EXPO_PUBLIC_MEDUSA_BACKEND_URL   the server address (e.g. https://api.yourdomain.com)
+#             CLOUDFLARE_PAGES_PROJECT          optional, default "spir-shop-web"
+# Without the secrets the job builds and stops before deploying.
+# Add the Pages address to the server's STORE_CORS, AUTH_CORS and WEB_APP_URLS.
+
+name: Web app (Cloudflare Pages)
+
+on:
+  push:
+    branches: [ccr-fb77656e-dw5gy8, main]
+    paths: [apps/mobile/**, .github/workflows/web-cloudflare.yml]
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "Store (slug in apps/mobile/stores)"
+        required: true
+        default: spir
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: web-cloudflare-${{ inputs.store || 'spir' }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_STORE: ${{ inputs.store || 'spir' }}
+      EXPO_PUBLIC_MEDUSA_BACKEND_URL: ${{ vars.EXPO_PUBLIC_MEDUSA_BACKEND_URL || 'https://backend-production-eb711937.up.railway.app' }}
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'spir-shop-web' }}
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --workspace=@spir/mobile --include-workspace-root --no-audit --no-fund
+      - name: Build web app
+        working-directory: apps/mobile
+        run: npx expo export -p web --output-dir dist
+      - name: Deploy to Cloudflare Pages
+        if: env.HAS_TOKEN == 'true'
+        working-directory: apps/mobile
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          BRANCH=$([ "$APP_STORE" = "spir" ] && echo main || echo "$APP_STORE")
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main 2>/dev/null || true
+          npx --yes wrangler@4 pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" --commit-dirty=true
+      - name: No Cloudflare secrets
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::Built only. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy to Cloudflare Pages."
