@@ -66,3 +66,22 @@ test("unknown pages return 404", async ({ request }) => {
   const res = await request.get("/does-not-exist")
   expect(res.status()).toBe(404)
 })
+
+test("quick add from a card, and favourites kept on the device", async ({ page }) => {
+  await page.goto("/c/skincare")
+  const card = page.locator(".card", { has: page.getByTestId("product-vitamin-c-serum") })
+  await card.getByRole("button", { name: /للسلة/ }).click()
+  const sheet = page.getByRole("dialog")
+  await expect(sheet).toContainText("سيروم فيتامين C")
+  await sheet.getByRole("button", { name: "50ml" }).click()
+  await page.getByTestId("sheet-add").click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole("status")).toContainText("50ml")
+  await expect(page).toHaveURL(/\/c\/skincare$/)
+
+  await card.getByRole("button", { name: /للمفضلة/ }).click()
+  await page.goto("/account")
+  await expect(page.locator("#favs")).toContainText("سيروم فيتامين C")
+  await page.goto("/cart")
+  await expect(page.getByTestId("total")).toContainText("33,000")
+})

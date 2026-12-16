@@ -1,6 +1,6 @@
 import { render } from "preact"
 import { hydrate, lazy, LocationProvider, Route, Router } from "preact-iso"
-import { BottomNav, Footer, Header, ToastHost } from "./components/ui"
+import { BottomNav, Footer, Header, SheetHost, ToastHost } from "./components/ui"
 import { CatalogContext, checkForUpdate, isFirstVisit, loadCatalog, media } from "./lib/catalog"
 import { priceOf } from "./lib/pricing"
 import type { Catalog } from "./lib/types"
@@ -12,17 +12,25 @@ import { BrandPage, CategoryPage, NewPage, OffersPage } from "./pages/Listing"
 import { NotFound } from "./pages/NotFound"
 import { ProductPage } from "./pages/Product"
 import { SearchPage } from "./pages/Search"
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css"
+import "@fontsource/ibm-plex-sans-arabic/arabic-700.css"
 import "./style.css"
 
 // The admin panel is its own file, downloaded only by people who open /admin.
 const Admin = lazy(() => import("./admin/Admin"))
+
+/** After moving to another page: back to the top, and the new page fades in (not on the first load). */
+function moved() {
+  window.scrollTo(0, 0)
+  document.documentElement.classList.add("moved")
+}
 
 export function App({ catalog }: { catalog: Catalog }) {
   return (
     <CatalogContext.Provider value={catalog}>
       <LocationProvider>
         <Header />
-        <Router onRouteChange={() => window.scrollTo(0, 0)}>
+        <Router onRouteChange={moved}>
           <Route path="/" component={Home} />
           <Route path="/categories" component={CategoriesPage} />
           <Route path="/c/:slug" component={CategoryPage} />
@@ -39,6 +47,7 @@ export function App({ catalog }: { catalog: Catalog }) {
         <Footer />
         <BottomNav />
         <ToastHost />
+        <SheetHost />
       </LocationProvider>
     </CatalogContext.Provider>
   )

@@ -6,7 +6,7 @@ import type { AdminCatalog } from "./Admin"
 import { uploadPhoto } from "./images"
 
 const SECTIONS = [
-  ["delivery", "التوصيل"],
+  ["delivery", "التوصيل والعروض"],
   ["banners", "البانرات"],
   ["categories", "الأقسام"],
   ["brands", "الماركات"],
@@ -95,28 +95,61 @@ function useSaver(onSaved: () => void) {
   return { busy, msg, run }
 }
 
+/** A time as the value of <input type="datetime-local"> on this device. */
+const localInput = (ms?: number) => {
+  if (!ms) return ""
+  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000)
+  return d.toISOString().slice(0, 16)
+}
+
 function Delivery({ catalog, onSaved }: { catalog: AdminCatalog; onSaved: () => void }) {
   const s = catalog.settings
-  const [v, setV] = useState({ baghdad: String(s.delivery.baghdad), other: String(s.delivery.other), free: String(s.freeDeliveryOver) })
+  const [v, setV] = useState({
+    baghdad: String(s.delivery.baghdad),
+    other: String(s.delivery.other),
+    free: String(s.freeDeliveryOver),
+    daysBaghdad: s.deliveryDays?.baghdad ?? "",
+    daysOther: s.deliveryDays?.other ?? "",
+    ends: localInput(s.saleEndsAt),
+  })
   const { busy, msg, run } = useSaver(onSaved)
-  const f = (k: keyof typeof v, label: string) => (
+  const f = (k: keyof typeof v, label: string, placeholder?: string) => (
     <label class="field">
       {label}
-      <input class="input" inputMode="numeric" dir="ltr" value={v[k]} onInput={(e) => setV({ ...v, [k]: (e.target as HTMLInputElement).value })} />
+      <input class="input" inputMode="numeric" dir="ltr" value={v[k]} placeholder={placeholder} onInput={(e) => setV({ ...v, [k]: (e.target as HTMLInputElement).value })} />
     </label>
   )
+  const save = () => {
+    const settings = {
+      delivery: { baghdad: Number(v.baghdad), other: Number(v.other) },
+      freeDeliveryOver: Number(v.free),
+      ...(v.daysBaghdad.trim() || v.daysOther.trim() ? { deliveryDays: { baghdad: v.daysBaghdad.trim(), other: v.daysOther.trim() } } : {}),
+      ...(v.ends ? { saleEndsAt: new Date(v.ends).getTime() } : {}),
+    }
+    return run(() => api("/api/admin/store", { method: "PUT", body: { settings } }))
+  }
   return (
-    <Box
-      title="التوصيل (دينار)"
-      busy={busy}
-      msg={msg}
-      onSave={() => run(() => api("/api/admin/store", { method: "PUT", body: { settings: { delivery: { baghdad: Number(v.baghdad), other: Number(v.other) }, freeDeliveryOver: Number(v.free) } } }))}
-    >
+    <Box title="التوصيل والعروض" busy={busy} msg={msg} onSave={save}>
+      <p class="muted small">سعر التوصيل (دينار)</p>
       <div class="row3">
         {f("baghdad", "بغداد")}
         {f("other", "باقي المحافظات")}
         {f("free", "مجاني فوق")}
       </div>
+      <p class="muted small">مدة التوصيل بالأيام، تظهر بصفحة المنتج (اتركها فارغة حتى تختفي)</p>
+      <div class="row2">
+        {f("daysBaghdad", "بغداد", "1-2")}
+        {f("daysOther", "باقي المحافظات", "2-4")}
+      </div>
+      <label class="field">
+        نهاية العروض: يظهر عدّاد تنازلي بالصفحة الرئيسية لحد هذا الوقت (اتركه فارغ حتى يختفي)
+        <span class="row-end">
+          <input class="input" type="datetime-local" value={v.ends} onInput={(e) => setV({ ...v, ends: (e.target as HTMLInputElement).value })} />
+          <button type="button" class="btn ghost" onClick={() => setV({ ...v, ends: "" })}>
+            بدون عدّاد
+          </button>
+        </span>
+      </label>
     </Box>
   )
 }

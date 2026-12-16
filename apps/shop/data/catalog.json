@@ -4,7 +4,11 @@
    "baghdad": 5000,
    "other": 7000
   },
-  "freeDeliveryOver": 50000
+  "freeDeliveryOver": 50000,
+  "deliveryDays": {
+   "baghdad": "1-2",
+   "other": "2-4"
+  }
  },
  "categories": [
   {

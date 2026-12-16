@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks"
 import { api, dateAr, type Me } from "../lib/api"
+import { Img, SkeletonLines } from "../components/ui"
 import { iqd } from "../lib/format"
 import { discountOf } from "../lib/pricing"
 import type { AdminCatalog } from "./Admin"
@@ -7,8 +8,22 @@ import type { Order } from "./Orders"
 
 export type Summary = {
   byStatus: Record<string, number>
-  week: { orders: number; sales: number; today: number }
+  week: { orders: number; sales: number; today: number; yesterday: number }
+  /** the 7 days before this week */
+  prev: { orders: number; sales: number }
+  cancelled: { week: number; prev: number }
+  top: { handle: string; title: string; qty: number }[]
   days: { day: number; orders: number; sales: number }[]
+}
+
+/** "↑ 12% عن الأسبوع الماضي": up is good unless `lowerIsBetter`. `than` is "أمس" or "الأسبوع الماضي". */
+function Trend({ now, before, than, lowerIsBetter }: { now: number; before: number; than: string; lowerIsBetter?: boolean }) {
+  if (!before && !now) return null
+  if (!before) return <span class={lowerIsBetter ? "trend down" : "trend up"}>{`↑ ${than} كان ٠`}</span>
+  const pct = Math.round(((now - before) / before) * 100)
+  if (!pct) return <span class="trend same">{`نفس ${than}`}</span>
+  const good = lowerIsBetter ? pct < 0 : pct > 0
+  return <span class={good ? "trend up" : "trend down"}>{`${pct > 0 ? "↑" : "↓"} ${Math.abs(pct)}٪ عن ${than}`}</span>
 }
 
 const weekday = new Intl.DateTimeFormat("ar-IQ", { weekday: "short", timeZone: "Asia/Baghdad" })
@@ -49,20 +64,22 @@ export function Dashboard({ me, catalog, onPublish, publishing }: { me: Me; cata
 
       <div class="kpis kpis-4">
         <a href="#orders" class={waiting ? "hot" : ""}>
-          <strong>{summary ? waiting : "…"}</strong>
+          <strong>{summary ? waiting : <span class="skel skel-num" />}</strong>
           <span>طلبات تنتظر التأكيد</span>
         </a>
         <a href="#orders/confirmed">
-          <strong>{summary ? toShip : "…"}</strong>
+          <strong>{summary ? toShip : <span class="skel skel-num" />}</strong>
           <span>جاهزة للإرسال</span>
         </a>
         <div>
-          <strong>{summary ? summary.week.today : "…"}</strong>
+          <strong>{summary ? summary.week.today : <span class="skel skel-num" />}</strong>
           <span>طلبات اليوم</span>
+          {summary ? <Trend now={summary.week.today} before={summary.week.yesterday} than="أمس" /> : null}
         </div>
         <div>
-          <strong>{summary ? iqd(summary.week.sales) : "…"}</strong>
+          <strong>{summary ? iqd(summary.week.sales) : <span class="skel skel-num" />}</strong>
           <span>{`مبيعات ٧ أيام (${summary?.week.orders ?? 0} طلب)`}</span>
+          {summary ? <Trend now={summary.week.sales} before={summary.prev.sales} than="الأسبوع الماضي" /> : null}
         </div>
       </div>
 
@@ -83,12 +100,48 @@ export function Dashboard({ me, catalog, onPublish, publishing }: { me: Me; cata
         </div>
       ) : null}
 
+      {summary?.top.length ? (
+        <div class="panel">
+          <div class="panel-head">
+            <h2>الأكثر طلباً هذا الأسبوع</h2>
+          </div>
+          <ul class="top-list">
+            {summary.top.map((t) => {
+              const p = products.find((x) => x.handle === t.handle)
+              return (
+                <li key={t.handle}>
+                  <span class={`thumb tint-${Math.max(0, catalog?.categories.findIndex((c) => c.slug === p?.category) ?? 0) % 6}`}>{p ? <Img id={p.images[0]} alt="" /> : null}</span>
+                  <a class="name" href={p ? `#product/${p.handle}` : "#products"}>
+                    {p?.title ?? t.title}
+                  </a>
+                  <strong>{`${t.qty} قطعة`}</strong>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {summary && (summary.cancelled.week || summary.cancelled.prev) ? (
+        <div class="panel">
+          <div class="panel-head">
+            <h2>الطلبات الملغية</h2>
+          </div>
+          <p class="stats">
+            <span>
+              <strong>{summary.cancelled.week}</strong> هذا الأسبوع
+            </span>
+            <Trend now={summary.cancelled.week} before={summary.cancelled.prev} than="الأسبوع الماضي" lowerIsBetter />
+          </p>
+        </div>
+      ) : null}
+
       <div class="panel">
         <div class="panel-head">
           <h2>أحدث الطلبات الجديدة</h2>
           <a href="#orders">الكل</a>
         </div>
-        {fresh === null ? <p class="muted small">جاري التحميل…</p> : null}
+        {fresh === null ? <SkeletonLines lines={3} /> : null}
         {fresh?.length === 0 ? <p class="muted small">ماكو طلبات تنتظر. ✓</p> : null}
         <ul class="mini-orders">
           {fresh?.map((o) => (

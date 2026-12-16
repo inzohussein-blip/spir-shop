@@ -51,6 +51,16 @@ export function cleanProduct(input: Record<string, unknown>, known: { categories
   if (sale) product.sale = sale
   if (swatches) product.swatches = swatches
   if (input.new === true) product.new = true
+  const usage = str(input.usage, 1500)
+  if (usage) product.usage = usage
+  if (input.rating !== undefined && input.rating !== null && input.rating !== "") {
+    const rating = Math.round(Number(input.rating) * 10) / 10
+    const reviews = Number(input.reviews)
+    if (!(rating >= 1 && rating <= 5)) return { ok: false, error: "التقييم من 1 إلى 5" }
+    if (!Number.isInteger(reviews) || reviews < 1 || reviews > 1_000_000) return { ok: false, error: "اكتب عدد التقييمات مع التقييم" }
+    product.rating = rating
+    product.reviews = reviews
+  }
   return { ok: true, value: product }
 }
 
@@ -93,13 +103,27 @@ export function cleanBanners(v: unknown): R<Banner[]> {
   return { ok: true, value: out }
 }
 
+const days = (v: unknown) => (typeof v === "string" && /^\d{1,2}(-\d{1,2})?$/.test(v.trim()) ? v.trim() : null)
+
 export function cleanSettings(v: unknown): R<Settings> {
-  const s = (v ?? {}) as { delivery?: { baghdad?: unknown; other?: unknown }; freeDeliveryOver?: unknown }
+  const s = (v ?? {}) as { delivery?: { baghdad?: unknown; other?: unknown }; freeDeliveryOver?: unknown; deliveryDays?: { baghdad?: unknown; other?: unknown }; saleEndsAt?: unknown }
   const baghdad = s.delivery?.baghdad === 0 ? 0 : money(s.delivery?.baghdad)
   const other = s.delivery?.other === 0 ? 0 : money(s.delivery?.other)
   const free = money(s.freeDeliveryOver)
   if (baghdad === null || other === null || !free) return { ok: false, error: "أسعار التوصيل غير صحيحة" }
-  return { ok: true, value: { delivery: { baghdad, other }, freeDeliveryOver: free } }
+  const value: Settings = { delivery: { baghdad, other }, freeDeliveryOver: free }
+  if (s.deliveryDays) {
+    const b = days(s.deliveryDays.baghdad)
+    const o = days(s.deliveryDays.other)
+    if (!b || !o) return { ok: false, error: "مدة التوصيل تُكتب أرقام مثل 1-2" }
+    value.deliveryDays = { baghdad: b, other: o }
+  }
+  if (s.saleEndsAt !== undefined && s.saleEndsAt !== null && s.saleEndsAt !== "") {
+    const t = Number(s.saleEndsAt)
+    if (!Number.isInteger(t) || t < 1_600_000_000_000 || t > 4_000_000_000_000) return { ok: false, error: "تاريخ نهاية العروض غير صحيح" }
+    value.saleEndsAt = t
+  }
+  return { ok: true, value }
 }
 
 export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const

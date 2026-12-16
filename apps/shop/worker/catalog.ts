@@ -31,9 +31,25 @@ async function hash(s: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 10)
 }
 
+const DAY = 86_400_000
+
+/** Product handles by pieces sold, cancelled orders left out. Read from the orders' item lists. */
+export async function topSold(env: Env, since: number, limit: number): Promise<{ handle: string; title: string; qty: number }[]> {
+  const rows = await env.DB.prepare(
+    "SELECT json_extract(j.value, '$.handle') AS handle, MAX(json_extract(j.value, '$.title')) AS title, SUM(json_extract(j.value, '$.qty')) AS qty FROM orders, json_each(orders.items) AS j WHERE orders.created_at >= ?1 AND orders.status != 'cancelled' GROUP BY handle ORDER BY qty DESC, handle LIMIT ?2",
+  )
+    .bind(since, limit)
+    .all<{ handle: string; title: string; qty: number }>()
+  return rows.results.map((r) => ({ ...r, qty: Number(r.qty) }))
+}
+
 export async function publish(env: Env, origin: string): Promise<{ version: string; products: number }> {
-  const body = await draftCatalog(env)
-  if (!body.settings) throw new Error("no settings")
+  const draft = await draftCatalog(env)
+  if (!draft.settings) throw new Error("no settings")
+  // "الأكثر مبيعاً": real sales of the last 30 days, fixed into the file at publish time.
+  const live = new Set(draft.products.map((p) => p.handle))
+  const best = (await topSold(env, Date.now() - 30 * DAY, 20)).map((r) => r.handle).filter((h) => live.has(h)).slice(0, 10)
+  const body = best.length ? { ...draft, bestSellers: best } : draft
   const version = await hash(JSON.stringify(body))
   await env.MEDIA.put(`catalog/${version}.json`, JSON.stringify({ version, ...body }), { httpMetadata: { contentType: "application/json" } })
   await env.MEDIA.put(VERSION_KEY, JSON.stringify({ catalog: version }), { httpMetadata: { contentType: "application/json" } })

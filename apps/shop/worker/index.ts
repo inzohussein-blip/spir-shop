@@ -23,8 +23,8 @@ export default {
     if (path.startsWith("/data/")) return serveData(req, url, env, ctx)
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(req)
 
-    if (isAutomated(req.headers.get("user-agent"))) return fail("forbidden", 403)
-    if (req.method !== "GET" && !sameOrigin(req, url)) return fail("forbidden", 403)
+    if (isAutomated(req.headers.get("user-agent"))) return fail("الطلب مرفوض", 403)
+    if (req.method !== "GET" && !sameOrigin(req, url)) return fail("الطلب مرفوض", 403)
     try {
       if (path.startsWith("/api/admin/")) return await adminRoutes(req, url, env)
       if (path === "/api/orders" && req.method === "POST") return await placeOrder(req, url, env)

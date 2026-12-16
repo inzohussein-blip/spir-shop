@@ -19,6 +19,11 @@ export type Product = {
   images: string[]
   /** shown in "وصل حديثاً" */
   new?: boolean
+  /** "طريقة الاستعمال" on the product page */
+  usage?: string
+  /** average rating 1..5 and how many reviews it comes from, entered in the admin panel */
+  rating?: number
+  reviews?: number
 }
 
 export type Category = { slug: string; title: string }
@@ -30,6 +35,10 @@ export type Settings = {
   delivery: { baghdad: number; other: number }
   /** order subtotal from which delivery is free */
   freeDeliveryOver: number
+  /** delivery time shown on the product page, e.g. "1-2" days */
+  deliveryDays?: { baghdad: string; other: string }
+  /** when the current offers end (ms since 1970): the home page shows a countdown */
+  saleEndsAt?: number
 }
 
 export type Catalog = {
@@ -39,6 +48,8 @@ export type Catalog = {
   brands: Brand[]
   banners: Banner[]
   products: Product[]
+  /** best-selling product handles of the last 30 days, worked out from orders at publish time */
+  bestSellers?: string[]
 }
 
 export type CartLine = { handle: string; variant: string; qty: number }

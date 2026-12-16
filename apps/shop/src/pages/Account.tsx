@@ -1,7 +1,11 @@
-import { useEffect, useState } from "preact/hooks"
-import { Img } from "../components/ui"
+import { useEffect, useRef, useState } from "preact/hooks"
+import type { ComponentChildren } from "preact"
+import { Grid, Img, SkeletonLines } from "../components/ui"
 import { api, dateAr, type Me, meCache, STATUS } from "../lib/api"
+import { useCatalog } from "../lib/catalog"
+import { useFavs } from "../lib/favs"
 import { iqd } from "../lib/format"
+import type { Product } from "../lib/types"
 
 type Order = { id: string; created_at: number; status: string; total: number; items: { title: string; variant: string; qty: number; image?: string }[] }
 
@@ -17,12 +21,40 @@ export function AccountPage() {
       .catch(() => setMe(meCache.get()))
   }, [])
 
-  if (me === undefined) return <main class="page narrow center muted">جاري التحميل…</main>
-  if (!me) return <SignIn onDone={setMe} />
+  if (me === undefined)
+    return (
+      <main class="page narrow">
+        <div class="skel skel-title" />
+        <SkeletonLines lines={4} />
+      </main>
+    )
+  if (!me)
+    return (
+      <SignIn onDone={setMe}>
+        <Favorites />
+      </SignIn>
+    )
   return <Profile me={me} onOut={() => setMe(null)} />
 }
 
-export function SignIn({ onDone, title = "حسابي", setupCode = false }: { onDone: (m: Me) => void; title?: string; setupCode?: boolean }) {
+/** Hearted products: kept on this device, so they show before signing in too. */
+function Favorites() {
+  const c = useCatalog()
+  const favs = useFavs()
+  const list = favs.map((h) => c.products.find((p) => p.handle === h)).filter((p): p is Product => !!p)
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (location.hash === "#favs" && list.length) box.current?.scrollIntoView({ block: "start" })
+  }, [list.length])
+  return (
+    <section id="favs" class="favs" ref={box}>
+      <h2 class="h3">{`المفضلة${list.length ? ` (${list.length})` : ""}`}</h2>
+      {list.length ? <Grid products={list} /> : <p class="muted small">اضغطي ♡ على أي منتج حتى تلقينه هنا.</p>}
+    </section>
+  )
+}
+
+export function SignIn({ onDone, title = "حسابي", setupCode = false, children }: { onDone: (m: Me) => void; title?: string; setupCode?: boolean; children?: ComponentChildren }) {
   const [mode, setMode] = useState<"login" | "register">(setupCode ? "register" : "login")
   const [form, setForm] = useState({ name: "", phone: "", password: "", code: "" })
   const [error, setError] = useState("")
@@ -90,6 +122,7 @@ export function SignIn({ onDone, title = "حسابي", setupCode = false }: { on
           {busy ? "لحظة…" : mode === "login" ? "دخول" : "إنشاء الحساب"}
         </button>
       </form>
+      {children}
     </main>
   )
 }
@@ -133,7 +166,7 @@ function Profile({ me, onOut }: { me: Me; onOut: () => void }) {
       ) : null}
 
       <h2 class="h3">طلباتي</h2>
-      {orders === null ? <p class="muted">جاري التحميل…</p> : null}
+      {orders === null ? <SkeletonLines lines={3} /> : null}
       {orders?.length === 0 ? <p class="muted">ما عندك طلبات بعد.</p> : null}
       <ul class="lines">
         {orders?.map((o) => (
@@ -154,6 +187,8 @@ function Profile({ me, onOut }: { me: Me; onOut: () => void }) {
           </li>
         ))}
       </ul>
+
+      <Favorites />
 
       <h2 class="h3">تغيير كلمة السر</h2>
       <form class="checkout" onSubmit={changePw}>

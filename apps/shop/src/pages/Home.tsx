@@ -1,20 +1,57 @@
-import { Grid, Img, ProductCard, Section } from "../components/ui"
-import { useCatalog } from "../lib/catalog"
+import { useEffect, useRef, useState } from "preact/hooks"
+import { Dots, Grid, Img, ProductCard, Section, useSlide } from "../components/ui"
+import { productByHandle, useCatalog } from "../lib/catalog"
 import { discountOf } from "../lib/pricing"
+import type { Product } from "../lib/types"
+
+const two = (n: number) => String(n).padStart(2, "0")
+
+/** "تنتهي بعد 02:14:37": shown only on the device (the static page cannot know the time). */
+function Countdown({ ends }: { ends: number }) {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  if (now === null || ends <= now) return null
+  const s = Math.floor((ends - now) / 1000)
+  const d = Math.floor(s / 86400)
+  const parts = [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]
+  return (
+    <a class="countdown" href="/offers">
+      <span>
+        <strong>العروض</strong> تنتهي بعد
+      </span>
+      <span class="clock" aria-label={`${d ? `${d} يوم و` : ""}${parts[0]} ساعة و${parts[1]} دقيقة`}>
+        {d ? <b>{`${d} يوم`}</b> : null}
+        {parts.map((n, i) => (
+          <b key={i}>{two(n)}</b>
+        ))}
+      </span>
+    </a>
+  )
+}
 
 export function Home() {
   const c = useCatalog()
   const offers = c.products.filter((p) => discountOf(p) > 0).sort((a, b) => discountOf(b) - discountOf(a))
   const fresh = c.products.filter((p) => p.new)
+  const best = (c.bestSellers ?? []).map((h) => productByHandle(c, h)).filter((p): p is Product => !!p)
+  const banners = useRef<HTMLDivElement>(null)
+  const slide = useSlide(banners)
   return (
     <main>
-      <div class="banners" aria-label="العروض الرئيسية">
+      <div class="banners" aria-label="العروض الرئيسية" ref={banners}>
         {c.banners.map((b, i) => (
           <a key={b.image} class="banner" href={b.link}>
             <Img id={b.image} alt={b.title} wide eager={i === 0} />
           </a>
         ))}
       </div>
+      <Dots count={c.banners.length} on={slide} />
+
+      {c.settings.saleEndsAt ? <Countdown ends={c.settings.saleEndsAt} /> : null}
 
       <div class="tiles">
         {c.categories.map((cat) => {
@@ -35,6 +72,16 @@ export function Home() {
           ))}
         </div>
       </Section>
+
+      {best.length >= 3 ? (
+        <Section title="الأكثر مبيعاً">
+          <div class="strip">
+            {best.map((p, i) => (
+              <ProductCard key={p.handle} product={p} rank={i + 1} />
+            ))}
+          </div>
+        </Section>
+      ) : null}
 
       <Section title="ماركات عالمية">
         <div class="brands">

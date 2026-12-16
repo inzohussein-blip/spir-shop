@@ -1,7 +1,7 @@
 import { normalizePhone } from "../src/lib/pricing"
 import type { Product } from "../src/lib/types"
 import { currentUser, isStaff, type User } from "./auth"
-import { draftCatalog, publish } from "./catalog"
+import { draftCatalog, publish, topSold } from "./catalog"
 import { type Env, fail, json, readJson, store, text } from "./http"
 import { cleanBanners, cleanBrands, cleanCategories, cleanProduct, cleanSettings, ORDER_STATUSES } from "./validate"
 
@@ -155,31 +155,45 @@ export async function adminRoutes(req: Request, url: URL, env: Env): Promise<Res
   return fail("غير موجود", 404)
 }
 
-/** Order counts by status, and orders and sales for each of the last 7 days (Baghdad time, cancelled left out). */
+/**
+ * Order counts by status; orders and sales for each of the last 14 days (Baghdad time,
+ * cancelled left out), so the panel can compare this week with the one before; the
+ * best sellers of this week, and cancellations of both weeks.
+ */
 async function summary(env: Env) {
   const DAY = 86_400_000
   const H3 = 3 * 3_600_000 // Baghdad is UTC+3
   const today = Math.floor((Date.now() + H3) / DAY)
-  const since = (today - 6) * DAY - H3
-  const [byStatus, perDay] = await Promise.all([
+  const since = (today - 13) * DAY - H3
+  const weekStart = (today - 6) * DAY - H3
+  const [byStatus, perDay, cancelled, top] = await Promise.all([
     env.DB.prepare("SELECT status, COUNT(*) AS n FROM orders GROUP BY status").all<{ status: string; n: number }>(),
     env.DB.prepare(
       "SELECT CAST((created_at + ?2) / 86400000 AS INTEGER) AS d, COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales FROM orders WHERE created_at >= ?1 AND status != 'cancelled' GROUP BY d",
     )
       .bind(since, H3)
       .all<{ d: number; orders: number; sales: number }>(),
+    env.DB.prepare("SELECT SUM(created_at >= ?2) AS week, SUM(created_at < ?2) AS prev FROM orders WHERE created_at >= ?1 AND status = 'cancelled'")
+      .bind(since, weekStart)
+      .first<{ week: number | null; prev: number | null }>(),
+    topSold(env, weekStart, 5),
   ])
   const found = new Map(perDay.results.map((r) => [Number(r.d), r]))
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = today - 6 + i
+  const all = Array.from({ length: 14 }, (_, i) => {
+    const d = today - 13 + i
     return { day: d * DAY, orders: found.get(d)?.orders ?? 0, sales: found.get(d)?.sales ?? 0 }
   })
-  const week = {
-    orders: days.reduce((n, d) => n + d.orders, 0),
-    sales: days.reduce((n, d) => n + d.sales, 0),
-    today: days[6].orders,
-  }
-  return json({ byStatus: Object.fromEntries(byStatus.results.map((r) => [r.status, r.n])), week, days })
+  const sum = (list: typeof all) => ({ orders: list.reduce((n, d) => n + d.orders, 0), sales: list.reduce((n, d) => n + d.sales, 0) })
+  const days = all.slice(7)
+  const week = { ...sum(days), today: days[6].orders, yesterday: days[5].orders }
+  return json({
+    byStatus: Object.fromEntries(byStatus.results.map((r) => [r.status, r.n])),
+    week,
+    prev: sum(all.slice(0, 7)),
+    cancelled: { week: Number(cancelled?.week ?? 0), prev: Number(cancelled?.prev ?? 0) },
+    top,
+    days,
+  })
 }
 
 async function staff(req: Request, url: URL, env: Env, user: User, id: string | undefined) {

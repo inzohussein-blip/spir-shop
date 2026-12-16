@@ -1,3 +1,4 @@
+import { SkeletonLines } from "../components/ui"
 import { useEffect, useState } from "preact/hooks"
 import { Img } from "../components/ui"
 import { api, dateAr, STATUS } from "../lib/api"
@@ -77,7 +78,7 @@ export function OrdersView({ initial = "new" }: { initial?: string }) {
         <button class="btn ghost">بحث</button>
       </form>
       {error ? <p class="error">{error}</p> : null}
-      {orders === null ? <p class="muted center pad">جاري التحميل…</p> : null}
+      {orders === null ? <SkeletonLines lines={6} /> : null}
       {orders?.length === 0 ? <p class="muted center pad">ماكو طلبات هنا.</p> : null}
       <div class="orders">
         {orders?.map((o) => (

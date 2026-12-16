@@ -1,3 +1,4 @@
+import { SkeletonLines } from "../components/ui"
 import { useCallback, useEffect, useState } from "preact/hooks"
 import { api, type Me, meCache } from "../lib/api"
 import type { Banner, Brand, Category, Product, Settings } from "../lib/types"
@@ -55,7 +56,11 @@ export default function Admin() {
         </a>
         <span class="muted small">الإدارة</span>
       </header>
-      {me === undefined ? <main class="page center muted">جاري التحميل…</main> : null}
+      {me === undefined ? (
+        <main class="page narrow">
+          <SkeletonLines lines={4} />
+        </main>
+      ) : null}
       {me === null ? <SignIn title="دخول الإدارة" setupCode={needsOwner} onDone={setMe} /> : null}
       {me?.role === "customer" ? (
         <main class="page narrow center">
@@ -151,7 +156,7 @@ function Panel({ me }: { me: Me }) {
           />
         ) : null}
         {catalog && view === "store" ? <StoreView catalog={catalog} me={me} section={arg} onSaved={reload} /> : null}
-        {!catalog && (view === "products" || view === "product" || view === "store") ? <p class="muted center pad">جاري التحميل…</p> : null}
+        {!catalog && (view === "products" || view === "product" || view === "store") ? <SkeletonLines lines={6} /> : null}
       </div>
     </div>
   )

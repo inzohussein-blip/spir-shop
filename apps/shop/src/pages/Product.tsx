@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks"
 import { useLocation, useRoute } from "preact-iso"
-import { Grid, Img } from "../components/ui"
+import { Dots, Grid, Img, Stars, tintOf, useSlide, VariantPicker } from "../components/ui"
 import { productByHandle, useCatalog } from "../lib/catalog"
 import { cart } from "../lib/cart"
 import { iqd } from "../lib/format"
@@ -22,6 +22,8 @@ function ProductView({ handle }: { handle: string }) {
   const [added, setAdded] = useState(false)
   // The bottom buy bar shows once the page's own buttons scroll out of view.
   const actions = useRef<HTMLDivElement>(null)
+  const gallery = useRef<HTMLDivElement>(null)
+  const slide = useSlide(gallery)
   const [bar, setBar] = useState(false)
   useEffect(() => {
     const el = actions.current
@@ -39,6 +41,7 @@ function ProductView({ handle }: { handle: string }) {
   const category = c.categories.find((x) => x.slug === p.category)
   const related = c.products.filter((x) => x.category === p.category && x.handle !== p.handle).slice(0, 8)
   const single = p.variants.length === 1 && v.title === "قياسي"
+  const days = c.settings.deliveryDays
 
   const add = () => {
     cart.add(p.handle, v.title)
@@ -58,10 +61,13 @@ function ProductView({ handle }: { handle: string }) {
         {category ? <a href={`/c/${category.slug}`}>{category.title}</a> : null}
       </nav>
       <div class="product">
-        <div class="gallery" aria-label="صور المنتج">
-          {p.images.map((img, i) => (
-            <Img key={img} id={img} alt={i === 0 ? p.title : ""} eager={i === 0} class="gallery-img" />
-          ))}
+        <div class="gallery-box">
+          <div class={`gallery ${tintOf(c, p.category)}`} aria-label="صور المنتج" ref={gallery}>
+            {p.images.map((img, i) => (
+              <Img key={img} id={img} alt={i === 0 ? p.title : ""} eager={i === 0} class="gallery-img" />
+            ))}
+          </div>
+          <Dots count={p.images.length} on={slide} />
         </div>
         <div class="info">
           {brand ? (
@@ -70,6 +76,7 @@ function ProductView({ handle }: { handle: string }) {
             </a>
           ) : null}
           <h1>{p.title}</h1>
+          <Stars product={p} long />
           <div class="price price-lg">
             <span class={was ? "now sale" : "now"} data-testid="price">
               {iqd(now)}
@@ -78,29 +85,7 @@ function ProductView({ handle }: { handle: string }) {
             {off ? <span class="badge static">{`-${off}%`}</span> : null}
           </div>
 
-          {!single ? (
-            <div class="options">
-              <span class="label">{p.swatches ? `الدرجة: ${v.title}` : `الحجم: ${v.title}`}</span>
-              <div class="chips">
-                {p.variants.map((x, i) =>
-                  p.swatches ? (
-                    <button
-                      key={x.title}
-                      class={i === variant ? "swatch on" : "swatch"}
-                      style={{ background: p.swatches[x.title] }}
-                      aria-label={x.title}
-                      aria-pressed={i === variant}
-                      onClick={() => setVariant(i)}
-                    />
-                  ) : (
-                    <button key={x.title} class={i === variant ? "chip on" : "chip"} aria-pressed={i === variant} onClick={() => setVariant(i)}>
-                      {x.title}
-                    </button>
-                  ),
-                )}
-              </div>
-            </div>
-          ) : null}
+          {!single ? <VariantPicker product={p} on={variant} onPick={setVariant} /> : null}
 
           <div class="actions" ref={actions}>
             <button class="btn" onClick={add} data-testid="add-to-cart">
@@ -110,13 +95,31 @@ function ProductView({ handle }: { handle: string }) {
               اشتري الآن
             </button>
           </div>
-          <ul class="perks">
-            <li>الدفع عند الاستلام</li>
-            <li>{`توصيل مجاني للطلبات فوق ${iqd(c.settings.freeDeliveryOver)}`}</li>
-            <li>منتجات أصلية</li>
-          </ul>
-          <h2 class="h3">الوصف</h2>
-          <p>{p.description}</p>
+          <div class="perks">
+            {days ? (
+              <p class="ship">
+                {"التوصيل لبغداد خلال "}
+                <strong>{`${days.baghdad} يوم`}</strong>
+                {"، وباقي المحافظات "}
+                <strong>{`${days.other} أيام`}</strong>
+              </p>
+            ) : null}
+            <ul>
+              <li>الدفع عند الاستلام</li>
+              <li>{`توصيل مجاني للطلبات فوق ${iqd(c.settings.freeDeliveryOver)}`}</li>
+              <li>منتجات أصلية</li>
+            </ul>
+          </div>
+          <details class="fold" open>
+            <summary>الوصف</summary>
+            <p>{p.description}</p>
+          </details>
+          {p.usage ? (
+            <details class="fold">
+              <summary>طريقة الاستعمال</summary>
+              <p class="pre">{p.usage}</p>
+            </details>
+          ) : null}
         </div>
       </div>
       {related.length ? (

@@ -20,6 +20,7 @@
     "db:local": "wrangler d1 migrations apply spir-shop --local && npm run seed:sql && wrangler d1 execute spir-shop --local --file build/seed.sql"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "5.2.8",
     "preact": "10.29.8",
     "preact-iso": "2.12.2",
     "preact-render-to-string": "6.8.3"

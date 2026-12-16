@@ -5,6 +5,13 @@ import type { CartLine } from "./types"
 
 const KEY = "spir.cart"
 const listeners = new Set<(c: CartLine[]) => void>()
+const added = new Set<() => void>()
+
+/** Called after every add: the cart icon uses it for its little jump. */
+export function onCartAdd(fn: () => void) {
+  added.add(fn)
+  return () => void added.delete(fn)
+}
 
 function read(): CartLine[] {
   try {
@@ -32,6 +39,7 @@ export const cart = {
     if (line) line.qty = Math.min(line.qty + qty, 20)
     else c.push({ handle, variant, qty })
     write(c)
+    added.forEach((f) => f())
   },
   setQty(handle: string, variant: string, qty: number) {
     write(read().flatMap((l) => (l.handle === handle && l.variant === variant ? (qty > 0 ? [{ ...l, qty: Math.min(qty, 20) }] : []) : [l])))

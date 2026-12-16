@@ -60,6 +60,9 @@ type Draft = {
   status: "active" | "draft"
   sort: number
   shades: boolean
+  usage: string
+  rating: string
+  reviews: string
 }
 
 const toDraft = (p: AdminProduct | undefined, c: AdminCatalog): Draft =>
@@ -77,6 +80,9 @@ const toDraft = (p: AdminProduct | undefined, c: AdminCatalog): Draft =>
         status: p.status,
         sort: p.sort,
         shades: !!p.swatches,
+        usage: p.usage ?? "",
+        rating: p.rating ? String(p.rating) : "",
+        reviews: p.reviews ? String(p.reviews) : "",
       }
     : {
         handle: "",
@@ -91,6 +97,9 @@ const toDraft = (p: AdminProduct | undefined, c: AdminCatalog): Draft =>
         status: "active",
         sort: c.products.length,
         shades: false,
+        usage: "",
+        rating: "",
+        reviews: "",
       }
 
 const num = (s: string) => Number(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d]/g, ""))
@@ -147,6 +156,9 @@ export function ProductEditor({ catalog, handle, onSaved }: { catalog: AdminCata
       new: d.isNew,
       status: d.status,
       sort: d.sort,
+      usage: d.usage,
+      rating: d.rating.trim() ? Number(d.rating.trim().replace(/[٠-٩]/g, (x) => String("٠١٢٣٤٥٦٧٨٩".indexOf(x))).replace("٫", ".").replace(",", ".")) : null,
+      reviews: d.reviews.trim() ? num(d.reviews) : null,
     }
     try {
       await api(`/api/admin/products/${encodeURIComponent(d.handle.trim().toLowerCase())}`, { method: "PUT", body })
@@ -214,6 +226,21 @@ export function ProductEditor({ catalog, handle, onSaved }: { catalog: AdminCata
           الوصف
           <textarea class="input" rows={4} value={d.description} onInput={input("description")} name="description" />
         </label>
+        <label class="field">
+          طريقة الاستعمال (اختياري)
+          <textarea class="input" rows={3} value={d.usage} onInput={(e) => set("usage", (e.target as HTMLTextAreaElement).value)} name="usage" />
+        </label>
+        <div class="row2">
+          <label class="field">
+            التقييم من 5 (اختياري)
+            <input class="input" value={d.rating} onInput={(e) => set("rating", (e.target as HTMLInputElement).value)} inputMode="decimal" dir="ltr" placeholder="4.6" name="rating" />
+          </label>
+          <label class="field">
+            عدد التقييمات
+            <input class="input" value={d.reviews} onInput={(e) => set("reviews", (e.target as HTMLInputElement).value)} inputMode="numeric" dir="ltr" placeholder="32" name="reviews" />
+          </label>
+        </div>
+        <p class="muted small">اكتب التقييم فقط إذا عندك تقييمات حقيقية من الزبائن. يظهر بالنجوم على البطاقة وصفحة المنتج.</p>
         <div class="row2">
           <label class="field">
             القسم
