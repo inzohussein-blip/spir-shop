@@ -21,7 +21,7 @@ export default defineConfig({
       prerender: {
         enabled: true,
         renderTarget: "#app",
-        additionalPrerenderRoutes: ["/404", "/search", "/cart", ...catalog.products.map((p) => `/p/${p.handle}`)],
+        additionalPrerenderRoutes: ["/404", "/search", "/cart", "/account", "/admin", ...catalog.products.map((p) => `/p/${p.handle}`)],
       },
     }),
   ],

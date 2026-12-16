@@ -32,6 +32,8 @@ write(
     ...ALLOWED_BOTS.map((b) => `User-agent: ${b}`),
     "Disallow: /api/",
     "Disallow: /cart",
+    "Disallow: /account",
+    "Disallow: /admin",
     "Disallow: /search",
     "Allow: /",
     "",

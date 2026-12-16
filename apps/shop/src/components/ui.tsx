@@ -82,6 +82,15 @@ function CartIcon() {
   )
 }
 
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+      <circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.7" />
+      <path d="M4.5 20c1.2-3.6 4-5.3 7.5-5.3s6.3 1.7 7.5 5.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+    </svg>
+  )
+}
+
 function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -105,6 +114,9 @@ export function Header() {
           <SearchIcon />
           <input name="q" type="search" placeholder="ابحثي عن منتج أو ماركة" aria-label="بحث" />
         </form>
+        <a class="account-link" href="/account" aria-label="حسابي" data-testid="account-link">
+          <UserIcon />
+        </a>
         <a class="cart-link" href="/cart" aria-label={`السلة، ${count} قطعة`} data-testid="cart-link">
           <CartIcon />
           {count ? <span class="cart-count">{count}</span> : null}
@@ -129,6 +141,7 @@ export function Header() {
 
 export function Footer() {
   const catalog = useCatalog()
+  if (useLocation().path === "/admin") return null
   return (
     <footer class="footer">
       <div class="footer-cols">

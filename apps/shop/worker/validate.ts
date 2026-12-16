@@ -1,0 +1,105 @@
+import type { Banner, Brand, Category, Product, Settings } from "../src/lib/types"
+
+/** Checks and cleans what the admin panel sends. Pure: unit-tested directly. */
+
+type R<T> = { ok: true; value: T } | { ok: false; error: string }
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
+const slug = (v: unknown) => (typeof v === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 60 ? v : null)
+const money = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 && (v as number) <= 100_000_000 ? (v as number) : null)
+export const imageKey = (v: unknown) => (typeof v === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 80 ? v : null)
+
+export function cleanProduct(input: Record<string, unknown>, known: { categories: Set<string>; brands: Set<string> }): R<Product> {
+  const handle = slug(input.handle)
+  if (!handle) return { ok: false, error: "الرابط (handle) حروف إنكليزية صغيرة وأرقام وشرطات فقط" }
+  const title = str(input.title, 120)
+  if (title.length < 2) return { ok: false, error: "اكتب اسم المنتج" }
+  const description = str(input.description, 2000)
+  const category = str(input.category, 60)
+  if (!known.categories.has(category)) return { ok: false, error: "اختر القسم" }
+  const brand = input.brand ? str(input.brand, 60) : null
+  if (brand && !known.brands.has(brand)) return { ok: false, error: "الماركة غير موجودة" }
+  if (!Array.isArray(input.variants) || !input.variants.length || input.variants.length > 30) return { ok: false, error: "أضف نوع واحد على الأقل مع السعر" }
+  const variants = []
+  const seen = new Set<string>()
+  for (const v of input.variants as Record<string, unknown>[]) {
+    const t = str(v?.title, 40)
+    const price = money(v?.price)
+    if (!t || !price) return { ok: false, error: "كل نوع يحتاج اسم وسعر صحيح" }
+    if (seen.has(t)) return { ok: false, error: `النوع "${t}" مكرر` }
+    seen.add(t)
+    variants.push({ title: t, price })
+  }
+  let sale: number | undefined
+  if (input.sale !== undefined && input.sale !== null && input.sale !== "") {
+    const s = money(input.sale)
+    if (!s || s >= variants[0].price) return { ok: false, error: "سعر الخصم لازم يكون أقل من سعر النوع الأول" }
+    sale = s
+  }
+  let swatches: Record<string, string> | undefined
+  if (input.swatches && typeof input.swatches === "object") {
+    swatches = {}
+    for (const [k, c] of Object.entries(input.swatches as Record<string, unknown>)) {
+      if (seen.has(k) && typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) swatches[k] = c.toLowerCase()
+    }
+    if (!Object.keys(swatches).length) swatches = undefined
+  }
+  if (!Array.isArray(input.images) || !input.images.length) return { ok: false, error: "أضف صورة واحدة على الأقل" }
+  const images = (input.images as unknown[]).map(imageKey)
+  if (images.some((i) => !i) || images.length > 10) return { ok: false, error: "صور غير صحيحة" }
+  const product: Product = { handle, title, description, category, brand, variants, images: images as string[] }
+  if (sale) product.sale = sale
+  if (swatches) product.swatches = swatches
+  if (input.new === true) product.new = true
+  return { ok: true, value: product }
+}
+
+export function cleanCategories(v: unknown): R<Category[]> {
+  if (!Array.isArray(v) || !v.length || v.length > 40) return { ok: false, error: "قائمة الأقسام غير صحيحة" }
+  const out: Category[] = []
+  for (const c of v as Record<string, unknown>[]) {
+    const s = slug(c?.slug)
+    const title = str(c?.title, 60)
+    if (!s || !title) return { ok: false, error: "كل قسم يحتاج رابط واسم" }
+    if (out.some((x) => x.slug === s)) return { ok: false, error: `القسم ${s} مكرر` }
+    out.push({ slug: s, title })
+  }
+  return { ok: true, value: out }
+}
+
+export function cleanBrands(v: unknown): R<Brand[]> {
+  if (!Array.isArray(v) || v.length > 200) return { ok: false, error: "قائمة الماركات غير صحيحة" }
+  const out: Brand[] = []
+  for (const b of v as Record<string, unknown>[]) {
+    const h = slug(b?.handle)
+    const title = str(b?.title, 60)
+    if (!h || !title) return { ok: false, error: "كل ماركة تحتاج رابط واسم" }
+    if (out.some((x) => x.handle === h)) return { ok: false, error: `الماركة ${h} مكررة` }
+    out.push({ handle: h, title, origin: str(b?.origin, 60) })
+  }
+  return { ok: true, value: out }
+}
+
+export function cleanBanners(v: unknown): R<Banner[]> {
+  if (!Array.isArray(v) || v.length > 10) return { ok: false, error: "البانرات غير صحيحة" }
+  const out: Banner[] = []
+  for (const b of v as Record<string, unknown>[]) {
+    const image = imageKey(b?.image)
+    const link = str(b?.link, 200)
+    if (!image) return { ok: false, error: "كل بانر يحتاج صورة" }
+    if (link && !link.startsWith("/")) return { ok: false, error: "رابط البانر لازم يبدأ بـ /" }
+    out.push({ image, title: str(b?.title, 80), subtitle: str(b?.subtitle, 120), link: link || "/" })
+  }
+  return { ok: true, value: out }
+}
+
+export function cleanSettings(v: unknown): R<Settings> {
+  const s = (v ?? {}) as { delivery?: { baghdad?: unknown; other?: unknown }; freeDeliveryOver?: unknown }
+  const baghdad = s.delivery?.baghdad === 0 ? 0 : money(s.delivery?.baghdad)
+  const other = s.delivery?.other === 0 ? 0 : money(s.delivery?.other)
+  const free = money(s.freeDeliveryOver)
+  if (baghdad === null || other === null || !free) return { ok: false, error: "أسعار التوصيل غير صحيحة" }
+  return { ok: true, value: { delivery: { baghdad, other }, freeDeliveryOver: free } }
+}
+
+export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const

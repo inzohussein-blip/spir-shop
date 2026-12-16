@@ -1,0 +1,170 @@
+import { useEffect, useState } from "preact/hooks"
+import { Img } from "../components/ui"
+import { api, dateAr, type Me, meCache, STATUS } from "../lib/api"
+import { iqd } from "../lib/format"
+
+type Order = { id: string; created_at: number; status: string; total: number; items: { title: string; variant: string; qty: number; image?: string }[] }
+
+/** Sign in / sign up, then "my orders". Rendered on the device only (never prerendered with data). */
+export function AccountPage() {
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
+  useEffect(() => {
+    api<{ user: Me | null }>("/api/me")
+      .then((r) => {
+        meCache.set(r.user)
+        setMe(r.user)
+      })
+      .catch(() => setMe(meCache.get()))
+  }, [])
+
+  if (me === undefined) return <main class="page narrow center muted">جاري التحميل…</main>
+  if (!me) return <SignIn onDone={setMe} />
+  return <Profile me={me} onOut={() => setMe(null)} />
+}
+
+export function SignIn({ onDone, title = "حسابي", setupCode = false }: { onDone: (m: Me) => void; title?: string; setupCode?: boolean }) {
+  const [mode, setMode] = useState<"login" | "register">(setupCode ? "register" : "login")
+  const [form, setForm] = useState({ name: "", phone: "", password: "", code: "" })
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof typeof form) => (e: Event) => setForm({ ...form, [k]: (e.target as HTMLInputElement).value })
+
+  const submit = async (e: Event) => {
+    e.preventDefault()
+    setBusy(true)
+    setError("")
+    try {
+      const body = mode === "login" ? { phone: form.phone, password: form.password } : { name: form.name, phone: form.phone, password: form.password, ...(setupCode ? { code: form.code } : {}) }
+      const r = await api<{ user: Me }>(`/api/auth/${mode}`, { body })
+      meCache.set(r.user)
+      onDone(r.user)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main class="page narrow">
+      <h1>{title}</h1>
+      {!setupCode ? (
+        <div class="chips">
+          <button class={mode === "login" ? "chip on" : "chip"} onClick={() => setMode("login")}>
+            تسجيل الدخول
+          </button>
+          <button class={mode === "register" ? "chip on" : "chip"} onClick={() => setMode("register")}>
+            حساب جديد
+          </button>
+        </div>
+      ) : (
+        <p class="muted">أول مرة: أنشئ حساب المالك بالرمز اللي وصلك.</p>
+      )}
+      <form class="checkout" onSubmit={submit} noValidate>
+        {setupCode ? (
+          <label>
+            رمز الإعداد
+            <input class="input" value={form.code} onInput={set("code")} dir="ltr" autocomplete="off" name="code" />
+          </label>
+        ) : null}
+        {mode === "register" ? (
+          <label>
+            الاسم
+            <input class="input" value={form.name} onInput={set("name")} autocomplete="name" name="name" />
+          </label>
+        ) : null}
+        <label>
+          رقم الهاتف
+          <input class="input" value={form.phone} onInput={set("phone")} inputMode="tel" autocomplete="tel" dir="ltr" placeholder="07XX XXX XXXX" name="phone" />
+        </label>
+        <label>
+          كلمة السر
+          <input class="input" type="password" value={form.password} onInput={set("password")} autocomplete={mode === "login" ? "current-password" : "new-password"} name="password" />
+        </label>
+        {error ? (
+          <p class="error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button class="btn block" disabled={busy} data-testid="auth-submit">
+          {busy ? "لحظة…" : mode === "login" ? "دخول" : "إنشاء الحساب"}
+        </button>
+      </form>
+    </main>
+  )
+}
+
+function Profile({ me, onOut }: { me: Me; onOut: () => void }) {
+  const [orders, setOrders] = useState<Order[] | null>(null)
+  const [pw, setPw] = useState({ current: "", next: "" })
+  const [msg, setMsg] = useState("")
+  useEffect(() => {
+    api<{ orders: Order[] }>("/api/me/orders")
+      .then((r) => setOrders(r.orders))
+      .catch(() => setOrders([]))
+  }, [])
+
+  const logout = async () => {
+    await api("/api/auth/logout", { body: {} }).catch(() => {})
+    meCache.set(null)
+    onOut()
+  }
+  const changePw = async (e: Event) => {
+    e.preventDefault()
+    try {
+      await api("/api/me/password", { method: "PUT", body: pw })
+      setPw({ current: "", next: "" })
+      setMsg("تغيّرت كلمة السر ✓")
+    } catch (err) {
+      setMsg((err as Error).message)
+    }
+  }
+
+  return (
+    <main class="page narrow" data-testid="account">
+      <h1>{`أهلاً ${me.name}`}</h1>
+      <p class="muted" dir="ltr" style={{ textAlign: "right" }}>
+        {me.phone}
+      </p>
+      {me.role !== "customer" ? (
+        <a class="btn ghost block" href="/admin">
+          لوحة الإدارة
+        </a>
+      ) : null}
+
+      <h2 class="h3">طلباتي</h2>
+      {orders === null ? <p class="muted">جاري التحميل…</p> : null}
+      {orders?.length === 0 ? <p class="muted">ما عندك طلبات بعد.</p> : null}
+      <ul class="lines">
+        {orders?.map((o) => (
+          <li key={o.id} class="line">
+            {o.items[0]?.image ? (
+              <span class="line-img">
+                <Img id={o.items[0].image} alt="" />
+              </span>
+            ) : null}
+            <div class="line-body">
+              <strong>{o.id}</strong>
+              <span class="muted small">{dateAr(o.created_at)}</span>
+              <span>{o.items.map((i) => `${i.title} × ${i.qty}`).join("، ")}</span>
+              <span>
+                <span class={`status s-${o.status}`}>{STATUS[o.status] ?? o.status}</span> {iqd(o.total)}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <h2 class="h3">تغيير كلمة السر</h2>
+      <form class="checkout" onSubmit={changePw}>
+        <input class="input" type="password" placeholder="الحالية" value={pw.current} onInput={(e) => setPw({ ...pw, current: (e.target as HTMLInputElement).value })} autocomplete="current-password" />
+        <input class="input" type="password" placeholder="الجديدة (8 أحرف أو أكثر)" value={pw.next} onInput={(e) => setPw({ ...pw, next: (e.target as HTMLInputElement).value })} autocomplete="new-password" />
+        {msg ? <p class="muted">{msg}</p> : null}
+        <button class="btn ghost block">حفظ</button>
+      </form>
+      <button class="btn ghost block" style={{ marginTop: "16px" }} onClick={logout} data-testid="logout">
+        تسجيل الخروج
+      </button>
+    </main>
+  )
+}

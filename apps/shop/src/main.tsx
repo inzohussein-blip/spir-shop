@@ -1,8 +1,10 @@
-import { hydrate, LocationProvider, Route, Router } from "preact-iso"
+import { render } from "preact"
+import { hydrate, lazy, LocationProvider, Route, Router } from "preact-iso"
 import { Footer, Header } from "./components/ui"
-import { CatalogContext, checkForUpdate, loadCatalog, media } from "./lib/catalog"
+import { CatalogContext, checkForUpdate, isFirstVisit, loadCatalog, media } from "./lib/catalog"
 import { priceOf } from "./lib/pricing"
 import type { Catalog } from "./lib/types"
+import { AccountPage } from "./pages/Account"
 import { CartPage } from "./pages/Cart"
 import { Home } from "./pages/Home"
 import { BrandPage, CategoryPage, NewPage, OffersPage } from "./pages/Listing"
@@ -10,6 +12,9 @@ import { NotFound } from "./pages/NotFound"
 import { ProductPage } from "./pages/Product"
 import { SearchPage } from "./pages/Search"
 import "./style.css"
+
+// The admin panel is its own file, downloaded only by people who open /admin.
+const Admin = lazy(() => import("./admin/Admin"))
 
 export function App({ catalog }: { catalog: Catalog }) {
   return (
@@ -25,6 +30,8 @@ export function App({ catalog }: { catalog: Catalog }) {
           <Route path="/new" component={NewPage} />
           <Route path="/search" component={SearchPage} />
           <Route path="/cart" component={CartPage} />
+          <Route path="/account" component={AccountPage} />
+          <Route path="/admin" component={Admin} />
           <Route default component={NotFound} />
         </Router>
         <Footer />
@@ -34,8 +41,18 @@ export function App({ catalog }: { catalog: Catalog }) {
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("app")) {
-  loadCatalog()
-    .then((catalog) => hydrate(<App catalog={catalog} />, document.getElementById("app")!))
+  // First visit on this device: ask which catalog is published (one tiny request),
+  // so the page shows today's prices. Later visits check at most every 30 minutes.
+  const ready = isFirstVisit() ? checkForUpdate().catch(() => null) : Promise.resolve(null)
+  ready
+    .then(() => loadCatalog())
+    .then((catalog) => {
+      const root = document.getElementById("app")!
+      // The HTML was rendered from the build's catalog. With a newer published one,
+      // render fresh: hydrate keeps the old prices and texts in place.
+      if (catalog.version === __CATALOG_VERSION__) hydrate(<App catalog={catalog} />, root)
+      else render(<App catalog={catalog} />, root)
+    })
     .catch(() => {
       /* offline with nothing cached: the prerendered page stays readable */
     })
@@ -50,6 +67,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined" && document
 }
 
 /* ---------- build time: every page is rendered to static HTML ---------- */
+
+declare const __CATALOG_VERSION__: string
 
 declare global {
   // set by vite.config.ts while building
@@ -94,6 +113,8 @@ function headFor(c: Catalog, path: string): Head {
   if (path === "/offers") return { title: `العروض | ${site}`, description: "خصومات الأسبوع على مستحضرات التجميل الأصلية." }
   if (path === "/new") return { title: `وصل حديثاً | ${site}`, description: "أحدث المنتجات في سبير." }
   if (path === "/search") return { title: `البحث | ${site}`, description: "ابحثي في منتجات سبير.", noindex: true }
+  if (path === "/account") return { title: `حسابي | ${site}`, description: "حسابك وطلباتك.", noindex: true }
+  if (path === "/admin") return { title: `الإدارة | ${site}`, description: "", noindex: true }
   if (path === "/cart") return { title: `السلة | ${site}`, description: "سلة التسوق.", noindex: true }
   if (path === "/") return { title: `${site} | مستحضرات تجميل أصلية في العراق`, description: "مستحضرات تجميل وعناية أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام." }
   return { title: `الصفحة غير موجودة | ${site}`, description: "", noindex: true }

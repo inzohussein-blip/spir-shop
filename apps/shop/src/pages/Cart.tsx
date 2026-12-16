@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks"
 import { Img } from "../components/ui"
+import { meCache } from "../lib/api"
 import { useCatalog } from "../lib/catalog"
 import { cart, useCart } from "../lib/cart"
 import { iqd } from "../lib/format"
@@ -23,7 +24,8 @@ export function CartPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT) ?? "null")
-      if (saved) setForm({ ...empty, ...saved, note: "" })
+      const me = meCache.get()
+      if (saved || me) setForm({ ...empty, ...(me ? { name: me.name, phone: me.phone } : {}), ...saved, note: "" })
     } catch {
       /* no saved details */
     }

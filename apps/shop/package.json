@@ -9,13 +9,15 @@
     "images": "node scripts/images.mjs",
     "dev": "npm run data && vite",
     "build": "npm run data && vite build && node scripts/after-build.mjs",
-    "preview": "wrangler dev --port 8788",
+    "preview": "wrangler dev --port 8788 --ip 127.0.0.1",
     "media:local": "node scripts/upload-media.mjs --local",
     "media:remote": "node scripts/upload-media.mjs --remote",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
     "test": "vitest run",
-    "e2e": "playwright test -c e2e/playwright.config.ts"
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "seed:sql": "node scripts/seed-sql.mjs",
+    "db:local": "wrangler d1 migrations apply spir-shop --local && npm run seed:sql && wrangler d1 execute spir-shop --local --file build/seed.sql"
   },
   "dependencies": {
     "preact": "10.29.8",

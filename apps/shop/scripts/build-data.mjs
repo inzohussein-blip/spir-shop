@@ -4,7 +4,17 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 const root = new URL("..", import.meta.url)
-const src = JSON.parse(readFileSync(new URL("data/catalog.json", root), "utf8"))
+// CATALOG_URL=https://<site> builds the pages from the catalog published in the admin panel
+// (photos are then already on R2). Without it, data/catalog.json and data/images are used.
+const live = process.env.CATALOG_URL?.replace(/\/$/, "")
+let src
+if (live) {
+  const { catalog } = await (await fetch(`${live}/data/version.json`)).json()
+  src = await (await fetch(`${live}/data/catalog.json?v=${catalog}`)).json()
+  console.log(`using the published catalog ${catalog} from ${live}`)
+} else {
+  src = JSON.parse(readFileSync(new URL("data/catalog.json", root), "utf8"))
+}
 const errors = []
 const handles = new Set()
 const cats = new Set(src.categories.map((c) => c.slug))
@@ -20,9 +30,9 @@ for (const p of src.products) {
   for (const v of p.variants ?? []) if (!(Number.isInteger(v.price) && v.price > 0)) errors.push(`${at}: bad price for ${v.title}`)
   if (p.sale != null && !(p.sale > 0 && p.sale < p.variants[0].price)) errors.push(`${at}: sale must be below the first price`)
   if (!p.images?.length) errors.push(`${at}: no images`)
-  for (const img of p.images ?? []) if (!existsSync(new URL(`data/images/${img}.jpg`, root))) errors.push(`${at}: missing data/images/${img}.jpg`)
+  if (!live) for (const img of p.images ?? []) if (!existsSync(new URL(`data/images/${img}.jpg`, root))) errors.push(`${at}: missing data/images/${img}.jpg`)
 }
-for (const b of src.banners) if (!existsSync(new URL(`data/images/${b.image}.jpg`, root))) errors.push(`banner: missing data/images/${b.image}.jpg`)
+if (!live) for (const b of src.banners) if (!existsSync(new URL(`data/images/${b.image}.jpg`, root))) errors.push(`banner: missing data/images/${b.image}.jpg`)
 if (errors.length) {
   console.error(errors.join("\n"))
   process.exit(1)

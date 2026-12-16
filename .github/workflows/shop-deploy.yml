@@ -1,0 +1,78 @@
+# Deploys the shop (apps/shop) to Cloudflare as ONE Worker: pages, API, admin,
+# images (R2) and data (D1) all go through it.
+#
+# One-time setup (repository > Settings > Secrets and variables > Actions):
+#   secrets   CLOUDFLARE_API_TOKEN   token with: Workers Scripts Edit, Workers R2 Storage Edit, D1 Edit
+#             CLOUDFLARE_ACCOUNT_ID
+#   variables SHOP_URL               the shop's address once live (e.g. https://spir-shop.<name>.workers.dev
+#                                    or your domain). Pages are then built from the catalog published in the admin panel.
+# Without the secrets the job builds and stops before deploying.
+
+name: Shop deploy (Cloudflare)
+
+on:
+  push:
+    branches: [ccr-1e7e28ae-79dz2f]
+    paths: [apps/shop/**, .github/workflows/shop-deploy.yml]
+  workflow_dispatch:
+    inputs:
+      upload_media:
+        description: "Upload all demo photos to R2"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shop-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        working-directory: apps/shop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        working-directory: .
+        run: npm ci --workspace=@spir/shop --include-workspace-root --no-audit --no-fund
+      - name: Build
+        env:
+          SITE_URL: ${{ vars.SHOP_URL }}
+          CATALOG_URL: ${{ vars.SHOP_URL }}
+        run: npm run build
+      - name: Check for Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set: built only, not deployed."; fi
+      - name: Database migrations
+        if: steps.secrets.outputs.ok
+        run: npx wrangler d1 migrations apply spir-shop --remote
+      - name: Photos to R2 (only when data/images changed since the last upload)
+        if: steps.secrets.outputs.ok
+        run: |
+          want=$(cd data/images && sha256sum *.jpg | sha256sum | cut -c1-16)
+          have=$(npx wrangler r2 object get spir-shop-media/media-version.txt --remote --pipe 2>/dev/null || true)
+          if [ "$want" != "$have" ] || [ "${{ inputs.upload_media }}" = "true" ]; then
+            npm run images && npm run media:remote
+            echo -n "$want" > build/media-version.txt
+            npx wrangler r2 object put spir-shop-media/media-version.txt --file build/media-version.txt --remote
+          else
+            echo "photos already on R2"
+          fi
+      - name: Deploy the Worker
+        if: steps.secrets.outputs.ok
+        run: npx wrangler deploy

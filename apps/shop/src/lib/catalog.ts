@@ -32,6 +32,9 @@ const store = {
   },
 }
 
+/** True until this device has asked for the published catalog version once. */
+export const isFirstVisit = () => store.get(KEY_CHECKED) === null
+
 /** Version to load now: the newest one seen, or the one this build shipped with. */
 export const currentVersion = () => store.get(KEY_VERSION) ?? __CATALOG_VERSION__
 

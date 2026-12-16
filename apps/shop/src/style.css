@@ -148,3 +148,9 @@ main, .page { max-width: 1200px; margin: 0 auto; padding: 10px var(--gutter) 30p
 @media (min-width: 1000px) {
   .grid { grid-template-columns: repeat(5, 1fr); }
 }
+
+/* account */
+.status { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: var(--soft); }
+.status.s-new { background: var(--accent-soft); color: var(--accent); }
+.status.s-delivered { background: #e6f4ea; color: var(--ok); }
+.account-link { display: grid; place-items: center; width: 36px; height: 40px; }
