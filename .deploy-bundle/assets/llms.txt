@@ -1,0 +1,50 @@
+# SPIR (سبير)
+
+> مستحضرات تجميل أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام.
+
+التوصيل: بغداد 5,000 IQD، باقي المحافظات 7,000 IQD، مجاني فوق 50,000 IQD.
+
+## الأقسام
+- [العناية بالبشرة](https://spir-shop.inzohussein.workers.dev/c/skincare)
+- [المكياج](https://spir-shop.inzohussein.workers.dev/c/makeup)
+- [العناية بالشعر](https://spir-shop.inzohussein.workers.dev/c/haircare)
+- [العناية بالجسم](https://spir-shop.inzohussein.workers.dev/c/bodycare)
+- [العطور](https://spir-shop.inzohussein.workers.dev/c/perfumes)
+
+## المنتجات
+- [سيروم فيتامين C](https://spir-shop.inzohussein.workers.dev/p/vitamin-c-serum): 20,000 IQD
+- [واقي شمس SPF 50](https://spir-shop.inzohussein.workers.dev/p/sunscreen-spf50): 18,000 IQD
+- [أحمر شفاه مات](https://spir-shop.inzohussein.workers.dev/p/matte-lipstick): 12,000 IQD
+- [زيت الأرغان للشعر](https://spir-shop.inzohussein.workers.dev/p/argan-hair-oil): 15,000 IQD
+- [سيرافي كريم مرطب للبشرة الجافة 454 غم](https://spir-shop.inzohussein.workers.dev/p/cerave-moisturizing-cream): 23,750 IQD
+- [سيرافي غسول رغوي للبشرة العادية إلى الدهنية 236 مل](https://spir-shop.inzohussein.workers.dev/p/cerave-foaming-cleanser): 22,000 IQD
+- [ذي أورديناري سيروم نياسيناميد 10% + زنك 1% 30 مل](https://spir-shop.inzohussein.workers.dev/p/ordinary-niacinamide): 12,000 IQD
+- [ذي أورديناري حمض الهيالورونيك 2% + B5 30 مل](https://spir-shop.inzohussein.workers.dev/p/ordinary-hyaluronic): 16,000 IQD
+- [لاروش بوزيه واقي شمس أنثيليوس SPF50+ 50 مل](https://spir-shop.inzohussein.workers.dev/p/lrp-anthelios-spf50): 32,000 IQD
+- [لاروش بوزيه إيفاكلار جل منظف 200 مل](https://spir-shop.inzohussein.workers.dev/p/lrp-effaclar-gel): 27,000 IQD
+- [ميبيلين ماسكارا لاش سنسيشنال](https://spir-shop.inzohussein.workers.dev/p/maybelline-lash-sensational): 13,000 IQD
+- [ميبيلين كريم أساس فِت مي 30 مل](https://spir-shop.inzohussein.workers.dev/p/maybelline-fit-me): 13,500 IQD
+- [لوريال باريس شامبو إلفيف للشعر التالف 400 مل](https://spir-shop.inzohussein.workers.dev/p/loreal-elvive-shampoo): 9,000 IQD
+- [لوريال باريس ماء ميسيلار 400 مل](https://spir-shop.inzohussein.workers.dev/p/loreal-micellar-water): 9,000 IQD
+- [نيكس أحمر شفاه سائل سوفت مات](https://spir-shop.inzohussein.workers.dev/p/nyx-soft-matte-lip-cream): 10,000 IQD
+- [نيكس باليت ظلال عيون](https://spir-shop.inzohussein.workers.dev/p/nyx-eyeshadow-palette): 18,000 IQD
+- [نيفيا كريم مرطب 150 مل](https://spir-shop.inzohussein.workers.dev/p/nivea-creme): 5,500 IQD
+- [نيفيا مزيل عرق بخاخ 150 مل](https://spir-shop.inzohussein.workers.dev/p/nivea-deodorant): 5,000 IQD
+- [عطر روز بلوسوم أو دو بارفان 100 مل](https://spir-shop.inzohussein.workers.dev/p/rose-eau-de-parfum): 38,000 IQD
+- [عطر عود وود للجنسين 50 مل](https://spir-shop.inzohussein.workers.dev/p/oud-wood-perfume): 42,000 IQD
+- [معطر شعر وجسم بالفانيلا 250 مل](https://spir-shop.inzohussein.workers.dev/p/vanilla-body-mist): 11,000 IQD
+- [أحمر خدود باودر مضغوط](https://spir-shop.inzohussein.workers.dev/p/powder-blush): 9,500 IQD
+- [هايلايتر سائل مضيء 15 مل](https://spir-shop.inzohussein.workers.dev/p/liquid-highlighter): 15,000 IQD
+- [كونسيلر سائل بتغطية عالية](https://spir-shop.inzohussein.workers.dev/p/full-coverage-concealer): 9,000 IQD
+- [طلاء أظافر بلمعة الجل](https://spir-shop.inzohussein.workers.dev/p/gel-nail-polish): 4,500 IQD
+- [قلم كحل أسود مقاوم للماء](https://spir-shop.inzohussein.workers.dev/p/waterproof-kohl): 5,000 IQD
+- [بودرة مضغوطة لتثبيت المكياج](https://spir-shop.inzohussein.workers.dev/p/pressed-powder): 14,000 IQD
+- [ماسك طين للوجه لتنقية المسام 100 غم](https://spir-shop.inzohussein.workers.dev/p/clay-face-mask): 12,000 IQD
+- [تونر بماء الورد للبشرة 200 مل](https://spir-shop.inzohussein.workers.dev/p/rose-water-toner): 11,000 IQD
+- [كريم العين بالكافيين 15 مل](https://spir-shop.inzohussein.workers.dev/p/caffeine-eye-cream): 14,000 IQD
+- [مقشر الجسم بالقهوة 300 غم](https://spir-shop.inzohussein.workers.dev/p/coffee-body-scrub): 10,000 IQD
+- [لوشن الجسم بالفانيلا 400 مل](https://spir-shop.inzohussein.workers.dev/p/vanilla-body-lotion): 12,000 IQD
+- [زبدة الشيا للجسم 200 مل](https://spir-shop.inzohussein.workers.dev/p/shea-body-butter): 15,000 IQD
+- [ماسك الشعر بالكيراتين 500 مل](https://spir-shop.inzohussein.workers.dev/p/keratin-hair-mask): 13,000 IQD
+- [سيروم أطراف الشعر 100 مل](https://spir-shop.inzohussein.workers.dev/p/split-ends-serum): 11,000 IQD
+- [مرطب شفاه بالفراولة](https://spir-shop.inzohussein.workers.dev/p/strawberry-lip-balm): 3,000 IQD
