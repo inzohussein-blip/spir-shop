@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { cleanBanners, cleanCategories, cleanProduct, cleanSettings } from "../worker/validate"
+import { cleanBanners, cleanCategories, cleanLook, cleanProduct, cleanSettings } from "../worker/validate"
+import { DEFAULT_LOOK, HOME_BLOCKS, lookCss, lookOf } from "../src/lib/look"
 
 const known = { categories: new Set(["skincare"]), brands: new Set(["cerave"]) }
 const base = { handle: "rose-balm", title: "بلسم ورد", description: "", category: "skincare", brand: "cerave", variants: [{ title: "10ml", price: 9000 }], images: ["rose-balm-ab12c"] }
@@ -45,4 +46,31 @@ describe("store settings", () => {
   it("refuses negative fees", () => expect(cleanSettings({ delivery: { baghdad: -1, other: 7000 }, freeDeliveryOver: 1 }).ok).toBe(false))
   it("refuses duplicate categories", () => expect(cleanCategories([{ slug: "a", title: "x" }, { slug: "a", title: "y" }]).ok).toBe(false))
   it("refuses banner links to other sites", () => expect(cleanBanners([{ image: "banner-x1", link: "https://evil.example" }]).ok).toBe(false))
+})
+
+describe("store look", () => {
+  const good = { ...DEFAULT_LOOK, name: "LANA", nameAr: "لانا" }
+  it("keeps a valid look", () => {
+    const r = cleanLook(good)
+    expect(r.ok && r.value.name).toBe("LANA")
+  })
+  it("needs both names and hex colours", () => {
+    expect(cleanLook({ ...good, nameAr: "" }).ok).toBe(false)
+    expect(cleanLook({ ...good, accent: "red" }).ok).toBe(false)
+  })
+  it("refuses unknown choices and repeated home sections", () => {
+    expect(cleanLook({ ...good, icons: "huge" }).ok).toBe(false)
+    expect(cleanLook({ ...good, home: [{ id: "best", on: true }, { id: "best", on: false }] }).ok).toBe(false)
+    expect(cleanLook({ ...good, home: [{ id: "nope", on: true }] }).ok).toBe(false)
+  })
+  it("adds missing home sections after the saved order", () => {
+    const l = lookOf({ look: { ...good, home: [{ id: "best", on: true }] } })
+    expect(l.home[0]).toEqual({ id: "best", on: true })
+    expect(l.home).toHaveLength(HOME_BLOCKS.length)
+  })
+  it("writes light and dark colours", () => {
+    const css = lookCss(good)
+    expect(css).toMatch(/:root\[data-theme="?dark"?\]/)
+    expect(css).toContain(good.accent)
+  })
 })

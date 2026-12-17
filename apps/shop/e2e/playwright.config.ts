@@ -11,7 +11,7 @@ export default defineConfig({
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {
     // Local D1 with the demo catalog, and a one-time owner setup code for the admin tests.
-    command: `npm run db:local && wrangler d1 execute spir-shop --local --command "INSERT OR REPLACE INTO store (key, value) VALUES ('setup_code', '\\"e2e-setup\\"')" && wrangler dev --port 8788 --ip 127.0.0.1`,
+    command: `npm run db:local && wrangler d1 execute DB --local --command "INSERT OR REPLACE INTO store (key, value) VALUES ('setup_code', '\\"e2e-setup\\"')" && wrangler dev --port 8788 --ip 127.0.0.1`,
     cwd: "..",
     url: "http://127.0.0.1:8788/data/version.json",
     reuseExistingServer: true,

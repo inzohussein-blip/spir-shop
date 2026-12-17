@@ -4,8 +4,10 @@ import { api, type Me } from "../lib/api"
 import type { Banner, Brand, Category } from "../lib/types"
 import type { AdminCatalog } from "./Admin"
 import { uploadPhoto } from "./images"
+import { LookEditor } from "./Look"
 
 const SECTIONS = [
+  ["look", "شكل المتجر"],
   ["delivery", "التوصيل والعروض"],
   ["banners", "البانرات"],
   ["categories", "الأقسام"],
@@ -15,7 +17,7 @@ const SECTIONS = [
 
 /** Store settings, one section at a time (#store/<section>). Each box saves on its own. */
 export function StoreView({ catalog, me, section, onSaved }: { catalog: AdminCatalog; me: Me; section?: string; onSaved: () => void }) {
-  const on = SECTIONS.some(([id]) => id === section) ? section : "delivery"
+  const on = SECTIONS.some(([id]) => id === section) ? section : "look"
   return (
     <section class="store">
       <nav class="chips scroll" aria-label="أقسام الإعدادات">
@@ -25,6 +27,7 @@ export function StoreView({ catalog, me, section, onSaved }: { catalog: AdminCat
           </a>
         ))}
       </nav>
+      {on === "look" ? <LookEditor catalog={catalog} onSaved={onSaved} /> : null}
       {on === "delivery" ? <Delivery catalog={catalog} onSaved={onSaved} /> : null}
       {on === "banners" ? <Banners catalog={catalog} onSaved={onSaved} /> : null}
       {on === "categories" ? (

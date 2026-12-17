@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "preact/hooks"
 import { Dots, Grid, Img, ProductCard, Section, useSlide } from "../components/ui"
 import { productByHandle, useCatalog } from "../lib/catalog"
+import { lookOf } from "../lib/look"
 import { discountOf } from "../lib/pricing"
-import type { Product } from "../lib/types"
+import type { HomeBlock, Product } from "../lib/types"
 
 const two = (n: number) => String(n).padStart(2, "0")
 
@@ -38,21 +39,25 @@ export function Home() {
   const offers = c.products.filter((p) => discountOf(p) > 0).sort((a, b) => discountOf(b) - discountOf(a))
   const fresh = c.products.filter((p) => p.new)
   const best = (c.bestSellers ?? []).map((h) => productByHandle(c, h)).filter((p): p is Product => !!p)
+  const look = lookOf(c)
   const banners = useRef<HTMLDivElement>(null)
   const slide = useSlide(banners)
-  return (
-    <main>
-      <div class="banners" aria-label="العروض الرئيسية" ref={banners}>
-        {c.banners.map((b, i) => (
-          <a key={b.image} class="banner" href={b.link}>
-            <Img id={b.image} alt={b.title} wide eager={i === 0} />
-          </a>
-        ))}
-      </div>
-      <Dots count={c.banners.length} on={slide} />
-
-      {c.settings.saleEndsAt ? <Countdown ends={c.settings.saleEndsAt} /> : null}
-
+  const blocks: Record<HomeBlock, () => preact.JSX.Element | null> = {
+    banners: () =>
+      c.banners.length ? (
+        <>
+          <div class="banners" aria-label="العروض الرئيسية" ref={banners}>
+            {c.banners.map((b, i) => (
+              <a key={b.image} class="banner" href={b.link}>
+                <Img id={b.image} alt={b.title} wide eager={i === 0} />
+              </a>
+            ))}
+          </div>
+          <Dots count={c.banners.length} on={slide} />
+        </>
+      ) : null,
+    countdown: () => (c.settings.saleEndsAt ? <Countdown ends={c.settings.saleEndsAt} /> : null),
+    categories: () => (
       <div class="tiles">
         {c.categories.map((cat) => {
           const p = c.products.find((x) => x.category === cat.slug)
@@ -64,16 +69,19 @@ export function Home() {
           )
         })}
       </div>
-
-      <Section title="عروض الأسبوع" href="/offers">
-        <div class="strip">
-          {offers.slice(0, 10).map((p) => (
-            <ProductCard key={p.handle} product={p} />
-          ))}
-        </div>
-      </Section>
-
-      {best.length >= 3 ? (
+    ),
+    offers: () =>
+      offers.length ? (
+        <Section title="عروض الأسبوع" href="/offers">
+          <div class="strip">
+            {offers.slice(0, 10).map((p) => (
+              <ProductCard key={p.handle} product={p} />
+            ))}
+          </div>
+        </Section>
+      ) : null,
+    best: () =>
+      best.length >= 3 ? (
         <Section title="الأكثر مبيعاً">
           <div class="strip">
             {best.map((p, i) => (
@@ -81,25 +89,43 @@ export function Home() {
             ))}
           </div>
         </Section>
-      ) : null}
-
-      <Section title="ماركات عالمية">
-        <div class="brands">
-          {c.brands.map((b) => (
-            <a key={b.handle} href={`/b/${b.handle}`} class="brand">
-              {b.title}
-            </a>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="وصل حديثاً" href="/new">
-        <Grid products={fresh.slice(0, 8)} />
-      </Section>
-
-      <Section title="كل المنتجات">
-        <Grid products={c.products.filter((p) => !p.new)} />
-      </Section>
+      ) : null,
+    brands: () =>
+      c.brands.length ? (
+        <Section title="ماركات عالمية">
+          <div class="brands">
+            {c.brands.map((b) => (
+              <a key={b.handle} href={`/b/${b.handle}`} class="brand">
+                {b.title}
+              </a>
+            ))}
+          </div>
+        </Section>
+      ) : null,
+    new: () =>
+      fresh.length ? (
+        <Section title="وصل حديثاً" href="/new">
+          <Grid products={fresh.slice(0, 8)} />
+        </Section>
+      ) : null,
+    // with "وصل حديثاً" on the page, its products are not repeated here
+    all: () => {
+      const showsNew = look.home.some((h) => h.id === "new" && h.on)
+      return (
+        <Section title="كل المنتجات">
+          <Grid products={showsNew ? c.products.filter((p) => !p.new) : c.products} />
+        </Section>
+      )
+    },
+  }
+  return (
+    <main>
+      {look.home
+        .filter((h) => h.on)
+        .map((h) => {
+          const el = blocks[h.id]()
+          return el ? <div key={h.id} class={`home-${h.id}`}>{el}</div> : null
+        })}
     </main>
   )
 }

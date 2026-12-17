@@ -1,4 +1,5 @@
-import type { Banner, Brand, Category, Product, Settings } from "../src/lib/types"
+import { HOME_BLOCKS } from "../src/lib/look"
+import type { Banner, Brand, Category, HomeBlock, Look, Product, Settings } from "../src/lib/types"
 
 /** Checks and cleans what the admin panel sends. Pure: unit-tested directly. */
 
@@ -124,6 +125,34 @@ export function cleanSettings(v: unknown): R<Settings> {
     value.saleEndsAt = t
   }
   return { ok: true, value }
+}
+
+const color = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null)
+const oneOf = <T extends string>(v: unknown, list: readonly T[]) => (list.includes(v as T) ? (v as T) : null)
+
+export function cleanLook(v: unknown): R<Look> {
+  const l = (v ?? {}) as Record<string, unknown>
+  const name = str(l.name, 24)
+  const nameAr = str(l.nameAr, 40)
+  if (!name || !nameAr) return { ok: false, error: "اكتب اسم المتجر بالحروف اللاتينية والعربية" }
+  const accent = color(l.accent)
+  const accent2 = color(l.accent2)
+  if (!accent || !accent2) return { ok: false, error: "الألوان تُكتب مثل #e8336d" }
+  const buttons = oneOf(l.buttons, ["dark", "accent", "gradient"] as const)
+  const radius = oneOf(l.radius, ["sharp", "soft", "round"] as const)
+  const icons = oneOf(l.icons, ["thin", "regular", "bold"] as const)
+  const indicator = oneOf(l.indicator, ["pill", "filled", "line"] as const)
+  const mode = oneOf(l.mode, ["light", "dark", "auto"] as const)
+  if (!buttons || !radius || !icons || !indicator || !mode) return { ok: false, error: "اختيارات الشكل غير صحيحة" }
+  if (!Array.isArray(l.home)) return { ok: false, error: "ترتيب الصفحة الرئيسية غير صحيح" }
+  const ids = HOME_BLOCKS.map((b) => b.id)
+  const home: { id: HomeBlock; on: boolean }[] = []
+  for (const h of l.home as Record<string, unknown>[]) {
+    const id = oneOf(h?.id, ids)
+    if (!id || home.some((x) => x.id === id)) return { ok: false, error: "ترتيب الصفحة الرئيسية غير صحيح" }
+    home.push({ id, on: h.on !== false })
+  }
+  return { ok: true, value: { name, nameAr, tagline: str(l.tagline, 160), accent, accent2, buttons, radius, icons, indicator, mode, tints: l.tints !== false, home } }
 }
 
 export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const

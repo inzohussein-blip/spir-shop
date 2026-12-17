@@ -1,7 +1,10 @@
 import { render } from "preact"
 import { hydrate, lazy, LocationProvider, Route, Router } from "preact-iso"
 import { BottomNav, Footer, Header, SheetHost, ToastHost } from "./components/ui"
+import { useEffect } from "preact/hooks"
 import { CatalogContext, checkForUpdate, isFirstVisit, loadCatalog, media } from "./lib/catalog"
+import { lookCss, lookOf } from "./lib/look"
+import { applyMode, savedMode } from "./lib/mode"
 import { priceOf } from "./lib/pricing"
 import type { Catalog } from "./lib/types"
 import { AccountPage } from "./pages/Account"
@@ -25,9 +28,20 @@ function moved() {
   document.documentElement.classList.add("moved")
 }
 
+/** The store's colours, corners and icons, from the published catalog. */
+function LookStyle({ catalog }: { catalog: Catalog }) {
+  const look = lookOf(catalog)
+  // visitors who never chose get the store's default (the page may have been built with an older one)
+  useEffect(() => {
+    if (!savedMode()) applyMode(look.mode)
+  }, [look.mode])
+  return <style id="look" dangerouslySetInnerHTML={{ __html: lookCss(look) }} />
+}
+
 export function App({ catalog }: { catalog: Catalog }) {
   return (
     <CatalogContext.Provider value={catalog}>
+      <LookStyle catalog={catalog} />
       <LocationProvider>
         <Header />
         <Router onRouteChange={moved}>
@@ -97,7 +111,8 @@ declare global {
 type Head = { title: string; description: string; image?: string; jsonLd?: object; noindex?: boolean }
 
 function headFor(c: Catalog, path: string): Head {
-  const site = "سبير"
+  const look = lookOf(c)
+  const site = look.nameAr
   const [, kind, id] = path.split("/")
   if (kind === "p") {
     const p = c.products.find((x) => x.handle === id)
@@ -122,20 +137,20 @@ function headFor(c: Catalog, path: string): Head {
   }
   if (kind === "c") {
     const x = c.categories.find((y) => y.slug === id)
-    if (x) return { title: `${x.title} | ${site}`, description: `تسوقي ${x.title} الأصلية من سبير، توصيل لكل العراق والدفع عند الاستلام.` }
+    if (x) return { title: `${x.title} | ${site}`, description: `تسوقي ${x.title} الأصلية من ${site}، توصيل لكل العراق والدفع عند الاستلام.` }
   }
   if (kind === "b") {
     const x = c.brands.find((y) => y.handle === id)
-    if (x) return { title: `${x.title} | ${site}`, description: `منتجات ${x.title} الأصلية في العراق من سبير.` }
+    if (x) return { title: `${x.title} | ${site}`, description: `منتجات ${x.title} الأصلية في العراق من ${site}.` }
   }
-  if (path === "/offers") return { title: `العروض | ${site}`, description: "خصومات الأسبوع على مستحضرات التجميل الأصلية." }
-  if (path === "/categories") return { title: `الأقسام | ${site}`, description: "كل أقسام وماركات سبير." }
-  if (path === "/new") return { title: `وصل حديثاً | ${site}`, description: "أحدث المنتجات في سبير." }
-  if (path === "/search") return { title: `البحث | ${site}`, description: "ابحثي في منتجات سبير.", noindex: true }
+  if (path === "/offers") return { title: `العروض | ${site}`, description: `خصومات الأسبوع في ${site} على منتجات مختارة.` }
+  if (path === "/categories") return { title: `الأقسام | ${site}`, description: `كل أقسام وماركات ${site}.` }
+  if (path === "/new") return { title: `وصل حديثاً | ${site}`, description: `أحدث المنتجات في ${site}.` }
+  if (path === "/search") return { title: `البحث | ${site}`, description: `ابحثي في منتجات ${site}.`, noindex: true }
   if (path === "/account") return { title: `حسابي | ${site}`, description: "حسابك وطلباتك.", noindex: true }
   if (path === "/admin") return { title: `الإدارة | ${site}`, description: "", noindex: true }
   if (path === "/cart") return { title: `السلة | ${site}`, description: "سلة التسوق.", noindex: true }
-  if (path === "/") return { title: `${site} | مستحضرات تجميل أصلية في العراق`, description: "مستحضرات تجميل وعناية أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام." }
+  if (path === "/") return { title: look.tagline ? `${site} | ${look.tagline.split(/[،,.]/)[0]}` : site, description: look.tagline }
   return { title: `الصفحة غير موجودة | ${site}`, description: "", noindex: true }
 }
 

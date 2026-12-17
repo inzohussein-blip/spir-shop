@@ -23,5 +23,8 @@
       "migrations_dir": "migrations"
     }
   ],
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // Other stores: each one its own Worker, database and photo bucket, from this same code.
+  // `node scripts/new-store.mjs <id> ...` prints the block to add here; deploy with --env <id>.
+  "env": {}
 }

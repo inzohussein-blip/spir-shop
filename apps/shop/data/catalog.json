@@ -820,5 +820,52 @@
    ],
    "new": true
   }
- ]
+ ],
+ "look": {
+  "name": "SPIR",
+  "nameAr": "سبير",
+  "tagline": "مستحضرات تجميل أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام.",
+  "accent": "#e8336d",
+  "accent2": "#ff8a5c",
+  "buttons": "dark",
+  "radius": "soft",
+  "icons": "regular",
+  "indicator": "pill",
+  "mode": "light",
+  "tints": true,
+  "home": [
+   {
+    "id": "banners",
+    "on": true
+   },
+   {
+    "id": "countdown",
+    "on": true
+   },
+   {
+    "id": "categories",
+    "on": true
+   },
+   {
+    "id": "offers",
+    "on": true
+   },
+   {
+    "id": "best",
+    "on": true
+   },
+   {
+    "id": "brands",
+    "on": true
+   },
+   {
+    "id": "new",
+    "on": true
+   },
+   {
+    "id": "all",
+    "on": true
+   }
+  ]
+ }
 }

@@ -85,3 +85,16 @@ test("quick add from a card, and favourites kept on the device", async ({ page }
   await page.goto("/cart")
   await expect(page.getByTestId("total")).toContainText("33,000")
 })
+
+test("light by default; dark chosen from the account page is kept", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
+  await page.goto("/account")
+  await page.getByTestId("mode-dark").click()
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
+  await page.goto("/offers")
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
+  await page.goto("/account")
+  await page.getByTestId("mode-light").click()
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
+})

@@ -29,6 +29,12 @@
   --tint-5: #eef3e6;
   --photo-blend: multiply;
   --radius: 12px;
+  --btn-radius: 999px;
+  --chip-radius: 9px;
+  --btn-bg: var(--ink);
+  --btn-ink: var(--on-ink);
+  --btn-line: var(--ink);
+  --icon-w: 1.7;
   --gutter: 14px;
   color-scheme: light;
   font-family: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif;
@@ -37,9 +43,40 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* Night mode follows the phone's setting. */
+/* Night colours: chosen in حسابي (light, dark, or the phone's setting). Light is the default;
+   index.html puts the choice on <html data-theme> before the page shows. */
+:root[data-theme="dark"] {
+    --ink: #f2edf1;
+    --on-ink: #17151a;
+    --muted: #a29aa4;
+    --line: #2c272e;
+    --field: #4a434c;
+    --soft: #221e24;
+    --bg: #141215;
+    --page: #141215;
+    --accent: #ff6b97;
+    --on-accent: #1a0a10;
+    --accent-soft: #3d1a28;
+    --accent-ink: #ffb3cb;
+    --ok: #6fd394;
+    --ok-soft: #14301f;
+    --bad: #ff8a80;
+    --bad-soft: #3a1714;
+    --warn: #f3c66b;
+    --warn-soft: #33270f;
+    --star: #f3b53f;
+    --shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+    --tint-0: #1d2a24;
+    --tint-1: #2c1d23;
+    --tint-2: #2d2618;
+    --tint-3: #1b2330;
+    --tint-4: #251d2e;
+    --tint-5: #222a1b;
+    --photo-blend: normal;
+    color-scheme: dark;
+  }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="auto"] {
     --ink: #f2edf1;
     --on-ink: #17151a;
     --muted: #a29aa4;
@@ -72,6 +109,8 @@
 }
 
 * { box-sizing: border-box; }
+/* icon line thickness comes from the store's look */
+svg [stroke] { stroke-width: var(--icon-w); }
 html.locked { overflow: hidden; }
 body { margin: 0; background: var(--bg); line-height: 1.6; }
 a { color: inherit; text-decoration: none; }
@@ -156,7 +195,7 @@ main, .page { max-width: 1200px; margin: 0 auto; padding: 10px var(--gutter) 30p
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; }
 .chips.scroll::-webkit-scrollbar { display: none; }
 .chips.scroll .chip { flex: 0 0 auto; }
-.chip { border: 1px solid var(--field); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 5px 13px; font-size: 0.85rem; transition: background 0.15s; }
+.chip { border: 1px solid var(--field); background: var(--bg); color: var(--ink); border-radius: var(--chip-radius); padding: 5px 13px; font-size: 0.85rem; transition: background 0.15s; }
 .chip.on { border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .chip.on::before { content: "✓ "; }
 .chip, .brand { white-space: nowrap; }
@@ -175,9 +214,9 @@ main, .page { max-width: 1200px; margin: 0 auto; padding: 10px var(--gutter) 30p
 .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line); }
 .swatch.on { box-shadow: 0 0 0 2px var(--ink); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-.btn { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 700; transition: transform 0.1s; }
+.btn { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; padding: 0 18px; border-radius: var(--btn-radius); border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; transition: transform 0.1s; }
 .btn:active { transform: scale(0.98); }
-.btn.ghost { background: var(--bg); color: var(--ink); }
+.btn.ghost { background: var(--bg); color: var(--ink); border-color: var(--ink); }
 .btn.block { width: 100%; }
 .btn:disabled { opacity: 0.6; }
 .perks { padding: 12px; margin: 0 0 6px; background: var(--soft); border-radius: var(--radius); font-size: 0.85rem; display: grid; gap: 6px; }
@@ -269,9 +308,9 @@ h1 + .stars { margin: -6px 0 6px; font-size: 0.85rem; }
 .dots i.on { width: 18px; background: var(--ink); }
 
 /* offers countdown */
-.countdown { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 10px 12px; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); font-size: 0.9rem; }
+.countdown { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 10px 12px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); font-size: 0.9rem; }
 .clock { display: flex; gap: 4px; direction: ltr; }
-.clock b { min-width: 30px; padding: 2px 6px; border-radius: 6px; background: var(--accent); color: var(--on-accent); text-align: center; font-variant-numeric: tabular-nums; }
+.clock b { min-width: 30px; padding: 2px 6px; border-radius: 6px; background: var(--bg); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* folding sections on the product page */
 .fold { border-bottom: 1px solid var(--line); }
@@ -313,6 +352,15 @@ h1 + .stars { margin: -6px 0 6px; font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* appearance choice in حسابي */
+.mode-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mode { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--field); border-radius: var(--radius); background: var(--bg); color: var(--ink); text-align: center; }
+.mode.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.mode-swatch { width: 44px; height: 28px; border-radius: 8px; border: 1px solid var(--field); margin-bottom: 4px; }
+.m-light { background: linear-gradient(#fff 50%, #f6f3f5 50%); }
+.m-dark { background: linear-gradient(#141215 50%, #221e24 50%); }
+.m-auto { background: linear-gradient(90deg, #fff 50%, #141215 50%); }
 
 /* footer */
 .footer { background: var(--soft); margin-top: 30px; padding: 24px var(--gutter); font-size: 0.88rem; }

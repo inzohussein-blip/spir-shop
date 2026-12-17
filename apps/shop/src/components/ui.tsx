@@ -7,6 +7,7 @@ import { toggleFav, useFavs } from "../lib/favs"
 import { iqd } from "../lib/format"
 import { percentOff, priceOf, totals } from "../lib/pricing"
 import { closeSheet, openSheet, useSheet } from "../lib/sheet"
+import { lookOf } from "../lib/look"
 import { hideToast, showToast, useToast } from "../lib/toast"
 import type { Catalog, Product } from "../lib/types"
 
@@ -274,13 +275,14 @@ export function Header() {
   const down = useScrolled()
   if (path === "/admin") return null
   const title = titleFor(catalog, path)
+  const look = lookOf(catalog)
   const cats = showsCategories(path)
   const cls = ["header", down ? "down" : "", cats ? "has-cats" : "", title && down ? "titled" : ""].filter(Boolean).join(" ")
   return (
     <header class={cls}>
       <div class="header-row">
-        <a class="logo" href="/" aria-label="سبير، الصفحة الرئيسية">
-          SPIR
+        <a class="logo" href="/" aria-label={`${look.nameAr}، الصفحة الرئيسية`}>
+          {look.name}
         </a>
         {title ? (
           <strong class="header-title" aria-hidden={!down}>
@@ -452,13 +454,14 @@ export function ToastHost() {
 
 export function Footer() {
   const catalog = useCatalog()
+  const look = lookOf(catalog)
   if (useLocation().path === "/admin") return null
   return (
     <footer class="footer">
       <div class="footer-cols">
         <div>
-          <strong>SPIR</strong>
-          <p class="muted">مستحضرات تجميل أصلية، توصيل لكل محافظات العراق والدفع عند الاستلام.</p>
+          <strong>{look.name}</strong>
+          <p class="muted">{look.tagline}</p>
         </div>
         <div>
           <strong>الأقسام</strong>

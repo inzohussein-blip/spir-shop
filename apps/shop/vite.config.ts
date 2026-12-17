@@ -13,7 +13,8 @@ globalThis.__SPIR_SITE__ = (process.env.SITE_URL ?? "").replace(/\/$/, "")
 
 // Photos built by `npm run images` ship inside the site (/m/...): static files cost
 // no Worker request. Photos added later from the admin panel come from R2 via /img.
-const mediaDir = new URL("./build/media/", import.meta.url)
+const store = (process.env.STORE ?? "").trim() // see scripts/store.mjs
+const mediaDir = new URL(store ? `./build/${store}/media/` : "./build/media/", import.meta.url)
 const staticMedia = existsSync(mediaDir)
   ? [...new Set(readdirSync(mediaDir).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/-\d+\.webp$/, "")))].sort()
   : []

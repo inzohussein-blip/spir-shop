@@ -78,6 +78,12 @@ test("the owner sets up the panel, handles an order and publishes a price change
   await expect(page.locator(".photo:not(.add)")).toHaveCount(photos + 1)
   await page.getByTestId("save-product").click()
   await expect(page.getByTestId("edit-clay-face-mask")).toBeVisible()
+
+  // the store's look: a blue palette, then publish everything together
+  await page.goto("/admin#store")
+  await page.getByRole("button", { name: "أزرق" }).click()
+  await page.getByTestId("save-look").click()
+  await expect(page.getByText("انحفظ ✓")).toBeVisible()
   await page.getByTestId("publish").click()
   await expect(page.getByText("منشور ✓")).toBeVisible()
 
@@ -86,5 +92,6 @@ test("the owner sets up the panel, handles an order and publishes a price change
   await fresh.goto("/p/clay-face-mask")
   await expect(fresh.getByTestId("price")).toHaveText("11,000 د.ع")
   await expect(fresh.locator(".gallery-img")).toHaveCount(photos + 1)
+  await expect.poll(() => fresh.locator("style#look").evaluate((e) => e.textContent)).toContain("#2563eb")
   await fresh.close()
 })

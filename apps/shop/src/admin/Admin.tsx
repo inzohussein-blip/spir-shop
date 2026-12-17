@@ -1,7 +1,9 @@
+import { useCatalog } from "../lib/catalog"
+import { lookOf } from "../lib/look"
 import { SkeletonLines } from "../components/ui"
 import { useCallback, useEffect, useState } from "preact/hooks"
 import { api, type Me, meCache } from "../lib/api"
-import type { Banner, Brand, Category, Product, Settings } from "../lib/types"
+import type { Banner, Brand, Category, Product, Settings, Look } from "../lib/types"
 import { SignIn } from "../pages/Account"
 import { Dashboard } from "./Dashboard"
 import { OrdersView } from "./Orders"
@@ -15,6 +17,7 @@ export type AdminCatalog = {
   categories: Category[]
   brands: Brand[]
   banners: Banner[]
+  look: Look | null
   products: AdminProduct[]
   published: string | null
   dirty: boolean
@@ -35,6 +38,7 @@ function useHash(): [string, (h: string) => void] {
 }
 
 export default function Admin() {
+  const storeName = lookOf(useCatalog()).name
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const [needsOwner, setNeedsOwner] = useState(false)
   useEffect(() => {
@@ -52,7 +56,7 @@ export default function Admin() {
     <>
       <header class="admin-top">
         <a class="logo" href="/">
-          SPIR
+          {storeName}
         </a>
         <span class="muted small">الإدارة</span>
       </header>
@@ -76,6 +80,7 @@ export default function Admin() {
 }
 
 function Panel({ me }: { me: Me }) {
+  const storeName = lookOf(useCatalog()).name
   const [hash, go] = useHash()
   const [catalog, setCatalog] = useState<AdminCatalog | null>(null)
   const [error, setError] = useState("")
@@ -115,7 +120,7 @@ function Panel({ me }: { me: Me }) {
     <div class="admin">
       <header class="admin-top">
         <a class="logo" href="#home">
-          SPIR
+          {storeName}
         </a>
         <span class="muted small">الإدارة</span>
         <span class="grow" />

@@ -3,7 +3,7 @@ import type { Product } from "../src/lib/types"
 import { currentUser, isStaff, type User } from "./auth"
 import { draftCatalog, publish, topSold } from "./catalog"
 import { type Env, fail, json, readJson, store, text } from "./http"
-import { cleanBanners, cleanBrands, cleanCategories, cleanProduct, cleanSettings, ORDER_STATUSES } from "./validate"
+import { cleanBanners, cleanBrands, cleanCategories, cleanLook, cleanProduct, cleanSettings, ORDER_STATUSES } from "./validate"
 
 /** /api/admin/*: staff only (admin or owner). Changing staff roles is for the owner. */
 
@@ -75,6 +75,7 @@ export async function adminRoutes(req: Request, url: URL, env: Env): Promise<Res
       categories: draft.categories,
       brands: draft.brands,
       banners: draft.banners,
+      look: draft.look ?? null,
       products: rows.results.map((r) => ({ ...(JSON.parse(r.data) as Product), status: r.status, sort: r.sort, updated_at: r.updated_at })),
       published: m2.published_version ?? null,
       dirty: m2.dirty ?? true,
@@ -108,7 +109,7 @@ export async function adminRoutes(req: Request, url: URL, env: Env): Promise<Res
     const body = await readJson<Record<string, unknown>>(req)
     if (!body) return fail("طلب غير صحيح")
     const stmts = []
-    const checks = { categories: cleanCategories, brands: cleanBrands, banners: cleanBanners, settings: cleanSettings } as const
+    const checks = { categories: cleanCategories, brands: cleanBrands, banners: cleanBanners, settings: cleanSettings, look: cleanLook } as const
     for (const key of Object.keys(checks) as (keyof typeof checks)[]) {
       if (body[key] === undefined) continue
       const r = checks[key](body[key])

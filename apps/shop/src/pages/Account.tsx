@@ -4,6 +4,8 @@ import { Grid, Img, SkeletonLines } from "../components/ui"
 import { api, dateAr, type Me, meCache, STATUS } from "../lib/api"
 import { useCatalog } from "../lib/catalog"
 import { useFavs } from "../lib/favs"
+import { lookOf } from "../lib/look"
+import { applyMode, type Mode, savedMode } from "../lib/mode"
 import { iqd } from "../lib/format"
 import type { Product } from "../lib/types"
 
@@ -32,9 +34,41 @@ export function AccountPage() {
     return (
       <SignIn onDone={setMe}>
         <Favorites />
+        <Appearance />
       </SignIn>
     )
   return <Profile me={me} onOut={() => setMe(null)} />
+}
+
+const MODES: { id: Mode; label: string; hint: string }[] = [
+  { id: "light", label: "نهاري", hint: "ألوان فاتحة" },
+  { id: "dark", label: "ليلي", hint: "ألوان داكنة مريحة بالليل" },
+  { id: "auto", label: "حسب الهاتف", hint: "يتبع إعداد هاتفك" },
+]
+
+/** Light, dark, or the phone's setting: kept on this device, no account needed. */
+function Appearance() {
+  const store = lookOf(useCatalog()).mode
+  const [mode, setMode] = useState<Mode>(store)
+  useEffect(() => setMode(savedMode() ?? store), [store])
+  const pick = (m: Mode) => {
+    setMode(m)
+    applyMode(m, true)
+  }
+  return (
+    <section class="appearance">
+      <h2 class="h3">المظهر</h2>
+      <div class="mode-pick" role="radiogroup" aria-label="المظهر">
+        {MODES.map((m) => (
+          <button key={m.id} role="radio" aria-checked={mode === m.id} class={mode === m.id ? "mode on" : "mode"} onClick={() => pick(m.id)} data-testid={`mode-${m.id}`}>
+            <span class={`mode-swatch m-${m.id}`} aria-hidden="true" />
+            <strong>{m.label}</strong>
+            <span class="muted small">{m.hint}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 /** Hearted products: kept on this device, so they show before signing in too. */
@@ -189,6 +223,7 @@ function Profile({ me, onOut }: { me: Me; onOut: () => void }) {
       </ul>
 
       <Favorites />
+      <Appearance />
 
       <h2 class="h3">تغيير كلمة السر</h2>
       <form class="checkout" onSubmit={changePw}>

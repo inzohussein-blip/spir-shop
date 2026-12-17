@@ -8,6 +8,14 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>سبير</title>
+    <!-- Light or dark before the page shows: the visitor's choice in حسابي, else the store's default (set by the build). -->
+    <script>
+      (function (d) {
+        var t = null
+        try { t = localStorage.getItem("spir.theme") } catch (e) {}
+        document.documentElement.dataset.theme = t === "light" || t === "dark" || t === "auto" ? t : d
+      })("light" /* store-mode */)
+    </script>
   </head>
   <body>
     <div id="app"></div>

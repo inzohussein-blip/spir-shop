@@ -17,7 +17,8 @@
     "test": "vitest run",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "seed:sql": "node scripts/seed-sql.mjs",
-    "db:local": "wrangler d1 migrations apply spir-shop --local && npm run seed:sql && wrangler d1 execute spir-shop --local --file build/seed.sql"
+    "db:local": "wrangler d1 migrations apply DB --local && npm run seed:sql && wrangler d1 execute DB --local --file build/seed.sql",
+    "new-store": "node scripts/new-store.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "5.2.8",
