@@ -35,6 +35,9 @@ export default {
       return fail("صار خطأ، حاولي مرة ثانية", 500)
     }
   },
+  // The shop has no timed jobs. A schedule left over from a deploy (it takes a few
+  // minutes to stop) then runs this and ends cleanly instead of counting as an error.
+  async scheduled() {},
 } satisfies ExportedHandler<Env>
 
 /* ---------- images: R2, behind Cloudflare's cache ---------- */
