@@ -8,7 +8,7 @@ import { b64url, cookie, type Env, fail, fromB64url, json, readJson, store, text
  */
 
 export type Role = "customer" | "admin" | "owner"
-export type User = { id: number; phone: string; name: string; role: Role; session_version: number }
+export type User = { id: number; phone: string; name: string; role: Role; session_version: number; created_at?: number }
 
 const COOKIE = "spir_s"
 const DAY = 86_400_000
@@ -73,13 +73,13 @@ export async function currentUser(req: Request, env: Env): Promise<User | null> 
   if (!ok) return null
   const s = JSON.parse(new TextDecoder().decode(fromB64url(payload))) as { u: number; v: number; e: number }
   if (s.e < Date.now()) return null
-  const user = await env.DB.prepare("SELECT id, phone, name, role, session_version FROM users WHERE id = ?1").bind(s.u).first<User>()
+  const user = await env.DB.prepare("SELECT id, phone, name, role, session_version, created_at FROM users WHERE id = ?1").bind(s.u).first<User>()
   return user && user.session_version === s.v ? user : null
 }
 
 export const isStaff = (u: User | null): u is User => u?.role === "admin" || u?.role === "owner"
 
-const publicUser = (u: User) => ({ id: u.id, name: u.name, phone: u.phone, role: u.role })
+const publicUser = (u: User) => ({ id: u.id, name: u.name, phone: u.phone, role: u.role, since: u.created_at })
 
 /* ---------- rate limit: 8 failed tries per phone or per address in 15 minutes ---------- */
 
@@ -125,7 +125,7 @@ export async function authRoutes(req: Request, url: URL, env: Env): Promise<Resp
     if (!phone || typeof body.password !== "string") return fail("اكتبي الرقم وكلمة السر")
     const keys = [`phone:${phone}`, `ip:${ip}`]
     if (await tooManyAttempts(env, keys)) return fail("محاولات كثيرة. انتظري ربع ساعة وجربي مرة ثانية.", 429)
-    const row = await env.DB.prepare("SELECT id, phone, name, role, session_version, pass_hash FROM users WHERE phone = ?1").bind(phone).first<User & { pass_hash: string }>()
+    const row = await env.DB.prepare("SELECT id, phone, name, role, session_version, created_at, pass_hash FROM users WHERE phone = ?1").bind(phone).first<User & { pass_hash: string }>()
     if (!row || !(await checkPassword(body.password, row.pass_hash))) {
       await recordFailure(env, keys)
       return fail("الرقم أو كلمة السر غير صحيحة", 401)
@@ -161,7 +161,7 @@ export async function authRoutes(req: Request, url: URL, env: Env): Promise<Resp
     ]
     if (role === "owner") stmts.push(env.DB.prepare("DELETE FROM store WHERE key = 'setup_code'"))
     await env.DB.batch(stmts)
-    const user = (await env.DB.prepare("SELECT id, phone, name, role, session_version FROM users WHERE phone = ?1").bind(phone).first<User>())!
+    const user = (await env.DB.prepare("SELECT id, phone, name, role, session_version, created_at FROM users WHERE phone = ?1").bind(phone).first<User>())!
     return json({ user: publicUser(user) }, 201, { "set-cookie": await sessionCookie(env, user, secure) })
   }
 
@@ -179,6 +179,26 @@ export async function authRoutes(req: Request, url: URL, env: Env): Promise<Resp
       .run()
     // Other devices are signed out; this one gets a fresh cookie.
     return json({ ok: true }, 200, { "set-cookie": await sessionCookie(env, { ...user, session_version: user.session_version + 1 }, secure) })
+  }
+
+  if (path === "/api/me/profile") {
+    const user = await currentUser(req, env)
+    if (!user) return fail("سجّلي دخول أولاً", 401)
+    const name = text(body.name, 60)
+    if (name.length < 2) return fail("اكتبي الاسم")
+    await env.DB.prepare("UPDATE users SET name = ?2 WHERE id = ?1").bind(user.id, name).run()
+    return json({ user: publicUser({ ...user, name }) })
+  }
+
+  // Deletes the account. Past orders stay (the store needs them for its accounts) but no longer point to it.
+  if (path === "/api/me/delete") {
+    const user = await currentUser(req, env)
+    if (!user) return fail("سجّلي دخول أولاً", 401)
+    if (user.role !== "customer") return fail("حساب الإدارة ما ينحذف من هنا. المالك يشيله من فريق الإدارة أولاً.", 403)
+    const row = (await env.DB.prepare("SELECT pass_hash FROM users WHERE id = ?1").bind(user.id).first<{ pass_hash: string }>())!
+    if (typeof body.password !== "string" || !(await checkPassword(body.password, row.pass_hash))) return fail("كلمة السر غير صحيحة", 403)
+    await env.DB.batch([env.DB.prepare("UPDATE orders SET user_id = NULL WHERE user_id = ?1").bind(user.id), env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(user.id)])
+    return json({ ok: true }, 200, { "set-cookie": clearCookie(secure) })
   }
 
   return null

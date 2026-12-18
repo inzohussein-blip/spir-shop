@@ -98,3 +98,12 @@ test("light by default; dark chosen from the account page is kept", async ({ pag
   await page.getByTestId("mode-light").click()
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
 })
+
+test("the footer leads to the store's policy pages", async ({ page }) => {
+  await page.goto("/")
+  await page.locator("footer").getByRole("link", { name: "سياسة الخصوصية" }).click()
+  await expect(page.getByTestId("page-privacy")).toContainText("المعلومات اللي نجمعها")
+  await page.getByRole("link", { name: "الأسئلة الشائعة" }).first().click()
+  await page.getByText("شلون أدفع؟").click()
+  await expect(page.getByText("نقداً للمندوب عند الاستلام")).toBeVisible()
+})

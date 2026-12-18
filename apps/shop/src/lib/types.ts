@@ -69,6 +69,29 @@ export type Look = {
   home: { id: HomeBlock; on: boolean }[]
 }
 
+/** The store's own pages (footer links). Texts left empty use the starting texts in src/lib/info-texts.ts. */
+export type PageId = "about" | "contact" | "shipping" | "returns" | "faq" | "privacy" | "terms"
+
+/** How to reach the store, and its page texts: set in the admin panel (معلومات المتجر). */
+export type Info = {
+  /** phone number for calls, e.g. 07701234567 */
+  phone: string
+  /** WhatsApp number, e.g. 07701234567 */
+  whatsapp: string
+  email: string
+  /** usernames or full links */
+  instagram: string
+  facebook: string
+  tiktok: string
+  telegram: string
+  /** city or address shown on the contact page */
+  address: string
+  /** working hours, e.g. "كل يوم من 10 الصبح لـ 10 بالليل" */
+  hours: string
+  /** page texts written in the admin panel; missing ones use the starting texts */
+  pages: Partial<Record<PageId, string>>
+}
+
 export type Catalog = {
   version: string
   settings: Settings
@@ -79,6 +102,7 @@ export type Catalog = {
   /** best-selling product handles of the last 30 days, worked out from orders at publish time */
   bestSellers?: string[]
   look?: Look
+  info?: Info
 }
 
 export type CartLine = { handle: string; variant: string; qty: number }

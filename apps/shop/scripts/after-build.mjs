@@ -76,7 +76,9 @@ write(
   ].join("\n"),
 )
 
-const pages = ["/", "/offers", "/new", ...catalog.categories.map((c) => `/c/${c.slug}`), ...catalog.brands.map((b) => `/b/${b.handle}`), ...catalog.products.map((p) => `/p/${p.handle}`)]
+// the store's own pages (src/lib/info.ts)
+const infoPages = ["/about", "/contact", "/shipping", "/returns", "/faq", "/privacy", "/terms"]
+const pages = ["/", "/offers", "/new", ...infoPages, ...catalog.categories.map((c) => `/c/${c.slug}`), ...catalog.brands.map((b) => `/b/${b.handle}`), ...catalog.products.map((p) => `/p/${p.handle}`)]
 if (site) {
   write(
     "sitemap.xml",

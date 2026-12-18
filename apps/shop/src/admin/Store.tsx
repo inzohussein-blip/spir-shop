@@ -4,10 +4,13 @@ import { api, type Me } from "../lib/api"
 import type { Banner, Brand, Category } from "../lib/types"
 import type { AdminCatalog } from "./Admin"
 import { uploadPhoto } from "./images"
+import { ContactEditor, PagesEditor } from "./InfoEditor"
 import { LookEditor } from "./Look"
 
 const SECTIONS = [
   ["look", "شكل المتجر"],
+  ["info", "معلومات التواصل"],
+  ["pages", "الصفحات والسياسات"],
   ["delivery", "التوصيل والعروض"],
   ["banners", "البانرات"],
   ["categories", "الأقسام"],
@@ -28,6 +31,8 @@ export function StoreView({ catalog, me, section, onSaved }: { catalog: AdminCat
         ))}
       </nav>
       {on === "look" ? <LookEditor catalog={catalog} onSaved={onSaved} /> : null}
+      {on === "info" ? <ContactEditor catalog={catalog} onSaved={onSaved} /> : null}
+      {on === "pages" ? <PagesEditor catalog={catalog} onSaved={onSaved} /> : null}
       {on === "delivery" ? <Delivery catalog={catalog} onSaved={onSaved} /> : null}
       {on === "banners" ? <Banners catalog={catalog} onSaved={onSaved} /> : null}
       {on === "categories" ? (

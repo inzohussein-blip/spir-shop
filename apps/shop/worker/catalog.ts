@@ -14,7 +14,7 @@ const VERSION_TTL = 60 // seconds the edge keeps /data/version.json
 export async function draftCatalog(env: Env): Promise<Omit<Catalog, "version">> {
   const [rows, meta] = await Promise.all([
     env.DB.prepare("SELECT data FROM products WHERE status = 'active' ORDER BY sort, handle").all<{ data: string }>(),
-    env.DB.prepare("SELECT key, value FROM store WHERE key IN ('categories', 'brands', 'banners', 'settings', 'look')").all<{ key: string; value: string }>(),
+    env.DB.prepare("SELECT key, value FROM store WHERE key IN ('categories', 'brands', 'banners', 'settings', 'look', 'info')").all<{ key: string; value: string }>(),
   ])
   const m = Object.fromEntries(meta.results.map((r) => [r.key, JSON.parse(r.value)]))
   return {
@@ -23,6 +23,7 @@ export async function draftCatalog(env: Env): Promise<Omit<Catalog, "version">> 
     brands: m.brands ?? [],
     banners: m.banners ?? [],
     ...(m.look ? { look: m.look } : {}),
+    ...(m.info ? { info: m.info } : {}),
     products: rows.results.map((r) => JSON.parse(r.data) as Product),
   }
 }

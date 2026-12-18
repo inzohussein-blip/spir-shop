@@ -25,7 +25,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   return data
 }
 
-export type Me = { id: number; name: string; phone: string; role: "customer" | "admin" | "owner" }
+export type Me = { id: number; name: string; phone: string; role: "customer" | "admin" | "owner"; since?: number }
 
 const KEY = "spir.me"
 

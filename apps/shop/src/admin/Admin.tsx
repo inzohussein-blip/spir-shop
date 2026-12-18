@@ -3,7 +3,7 @@ import { lookOf } from "../lib/look"
 import { SkeletonLines } from "../components/ui"
 import { useCallback, useEffect, useState } from "preact/hooks"
 import { api, type Me, meCache } from "../lib/api"
-import type { Banner, Brand, Category, Product, Settings, Look } from "../lib/types"
+import type { Banner, Brand, Category, Product, Settings, Look, Info } from "../lib/types"
 import { SignIn } from "../pages/Account"
 import { Dashboard } from "./Dashboard"
 import { OrdersView } from "./Orders"
@@ -18,6 +18,7 @@ export type AdminCatalog = {
   brands: Brand[]
   banners: Banner[]
   look: Look | null
+  info: Info | null
   products: AdminProduct[]
   published: string | null
   dirty: boolean
@@ -79,6 +80,42 @@ export default function Admin() {
   )
 }
 
+/** The signed-in staff member: who they are, and the way out. Name and password are changed on /account. */
+function MeView({ me }: { me: Me }) {
+  const logout = async () => {
+    await api("/api/auth/logout", { body: {} }).catch(() => {})
+    meCache.set(null)
+    location.href = "/account"
+  }
+  return (
+    <section class="me-view">
+      <div class="me-card">
+        <span class="admin-me big" aria-hidden="true">
+          {me.name.trim().charAt(0)}
+        </span>
+        <div>
+          <strong>{me.name}</strong>
+          <span class="muted small" dir="ltr">
+            {me.phone}
+          </span>
+          <span class="tag">{me.role === "owner" ? "المالك: كل الصلاحيات" : "مدير: الطلبات والمنتجات والإعدادات"}</span>
+        </div>
+      </div>
+      <div class="me-actions">
+        <a class="btn ghost block" href="/account">
+          الاسم وكلمة السر (صفحة حسابي)
+        </a>
+        <a class="btn ghost block" href="#store/staff">
+          فريق الإدارة
+        </a>
+        <button type="button" class="btn ghost block" onClick={logout} data-testid="admin-logout">
+          تسجيل الخروج
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function Panel({ me }: { me: Me }) {
   const storeName = lookOf(useCatalog()).name
   const [hash, go] = useHash()
@@ -105,7 +142,7 @@ function Panel({ me }: { me: Me }) {
   }
 
   const [raw, arg] = hash.split("/")
-  const view = ["home", "orders", "products", "product", "store"].includes(raw) ? raw : "home"
+  const view = ["home", "orders", "products", "product", "store", "me"].includes(raw) ? raw : "home"
   const section = view === "product" ? "products" : view
   const tab = (id: string, label: string, icon: string) => (
     <a href={`#${id}`} class={section === id ? "on" : ""} aria-current={section === id ? "page" : undefined}>
@@ -134,6 +171,9 @@ function Panel({ me }: { me: Me }) {
         <a class="btn ghost small-btn plain" href="/" target="_blank" rel="noopener">
           المتجر ↗
         </a>
+        <a class={view === "me" ? "admin-me on" : "admin-me"} href="#me" aria-label={`حسابي: ${me.name}`} title={me.name} data-testid="admin-me">
+          {me.name.trim().charAt(0)}
+        </a>
       </header>
       <nav class="admin-nav" aria-label="أقسام الإدارة">
         {tab("home", "الرئيسية", "⌂")}
@@ -160,6 +200,7 @@ function Panel({ me }: { me: Me }) {
             }}
           />
         ) : null}
+        {view === "me" ? <MeView me={me} /> : null}
         {catalog && view === "store" ? <StoreView catalog={catalog} me={me} section={arg} onSaved={reload} /> : null}
         {!catalog && (view === "products" || view === "product" || view === "store") ? <SkeletonLines lines={6} /> : null}
       </div>

@@ -5,7 +5,7 @@ const phone = () => `0770${String(Date.now()).slice(-7)}`
 test("a customer signs up, orders, and sees the order in their account", async ({ page }) => {
   const mine = phone()
   await page.goto("/account")
-  await page.getByRole("button", { name: "حساب جديد" }).click()
+  await page.getByRole("tab", { name: "حساب جديد" }).click()
   await page.getByLabel("الاسم").fill("زينب")
   await page.getByLabel("رقم الهاتف").fill(mine)
   await page.getByLabel("كلمة السر").fill("short")
@@ -27,12 +27,38 @@ test("a customer signs up, orders, and sees the order in their account", async (
 
   await page.goto("/account")
   await expect(page.getByTestId("account")).toContainText(id)
+  await expect(page.getByTestId(`my-order-${id}`)).toContainText("جديد")
+
+  // order again from the account page
+  await page.getByTestId(`my-order-${id}`).getByTestId("reorder").click()
+  await page.goto("/cart")
+  await expect(page.getByTestId("line-rose-water-toner")).toBeVisible()
+
+  // change the name
+  await page.goto("/account")
+  await page.getByText("الاسم", { exact: true }).first().click()
+  await page.getByTestId("profile-name").fill("زينب علي")
+  await page.getByTestId("save-name").click()
+  await expect(page.locator("h1")).toHaveText("أهلاً زينب علي")
   await page.getByTestId("logout").click()
-  await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "تسجيل الدخول" })).toBeVisible()
 
   // wrong password is refused
   await page.getByLabel("رقم الهاتف").fill(mine)
   await page.getByLabel("كلمة السر").fill("not-the-password")
+  await page.getByTestId("auth-submit").click()
+  await expect(page.getByRole("alert")).toContainText("غير صحيحة")
+
+  // she deletes her account: it can no longer sign in
+  await page.getByLabel("كلمة السر").fill("zainab-secret-1")
+  await page.getByTestId("auth-submit").click()
+  await page.getByText("حذف الحساب", { exact: true }).click()
+  await page.getByLabel("كلمة السر للتأكيد").fill("zainab-secret-1")
+  page.once("dialog", (d) => d.accept())
+  await page.getByTestId("delete-account").click()
+  await expect(page.getByRole("tab", { name: "تسجيل الدخول" })).toBeVisible()
+  await page.getByLabel("رقم الهاتف").fill(mine)
+  await page.getByLabel("كلمة السر").fill("zainab-secret-1")
   await page.getByTestId("auth-submit").click()
   await expect(page.getByRole("alert")).toContainText("غير صحيحة")
 })
@@ -84,6 +110,12 @@ test("the owner sets up the panel, handles an order and publishes a price change
   await page.getByRole("button", { name: "أزرق" }).click()
   await page.getByTestId("save-look").click()
   await expect(page.getByText("انحفظ ✓")).toBeVisible()
+  await page.goto("/admin#store/info")
+  await page.getByTestId("info-whatsapp").fill("0770 111 2233")
+  await page.getByTestId("save-info").click()
+  await expect(page.getByText("انحفظ ✓")).toBeVisible()
+  await page.getByTestId("admin-me").click()
+  await expect(page.getByTestId("admin-logout")).toBeVisible()
   await page.getByTestId("publish").click()
   await expect(page.getByText("منشور ✓")).toBeVisible()
 
@@ -93,5 +125,7 @@ test("the owner sets up the panel, handles an order and publishes a price change
   await expect(fresh.getByTestId("price")).toHaveText("11,000 د.ع")
   await expect(fresh.locator(".gallery-img")).toHaveCount(photos + 1)
   await expect.poll(() => fresh.locator("style#look").evaluate((e) => e.textContent)).toContain("#2563eb")
+  await fresh.goto("/contact")
+  await expect(fresh.getByTestId("page-contact").locator('a[href^="https://wa.me/9647701112233"]')).toBeVisible()
   await fresh.close()
 })

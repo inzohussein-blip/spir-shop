@@ -1,5 +1,7 @@
 import { HOME_BLOCKS } from "../src/lib/look"
-import type { Banner, Brand, Category, HomeBlock, Look, Product, Settings } from "../src/lib/types"
+import { PAGES } from "../src/lib/info"
+import { normalizePhone } from "../src/lib/pricing"
+import type { Banner, Brand, Category, HomeBlock, Info, Look, PageId, Product, Settings } from "../src/lib/types"
 
 /** Checks and cleans what the admin panel sends. Pure: unit-tested directly. */
 
@@ -153,6 +155,39 @@ export function cleanLook(v: unknown): R<Look> {
     home.push({ id, on: h.on !== false })
   }
   return { ok: true, value: { name, nameAr, tagline: str(l.tagline, 160), accent, accent2, buttons, radius, icons, indicator, mode, tints: l.tints !== false, home } }
+}
+
+/** Contact details and page texts. Empty fields are allowed: they are just not shown. */
+export function cleanInfo(v: unknown): R<Info> {
+  const i = (v ?? {}) as Record<string, unknown>
+  const phoneOf = (x: unknown, label: string): R<string> => {
+    const t = str(x, 30)
+    if (!t) return { ok: true, value: "" }
+    const p = normalizePhone(t)
+    return p ? { ok: true, value: p } : { ok: false, error: `رقم ${label} لازم يكون عراقي مثل 07701234567` }
+  }
+  const phone = phoneOf(i.phone, "الهاتف")
+  if (!phone.ok) return phone
+  const whatsapp = phoneOf(i.whatsapp, "الواتساب")
+  if (!whatsapp.ok) return whatsapp
+  const email = str(i.email, 120)
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "البريد الإلكتروني غير صحيح" }
+  const social: Record<string, string> = {}
+  for (const k of ["instagram", "facebook", "tiktok", "telegram"]) {
+    const t = str(i[k], 200)
+    if (t && (/\s/.test(t) || (/^[a-z]+:/i.test(t) && !/^https:\/\//.test(t)))) return { ok: false, error: "حسابات التواصل تُكتب اسم مستخدم أو رابط يبدأ بـ https://" }
+    social[k] = t
+  }
+  const pages: Partial<Record<PageId, string>> = {}
+  const rawPages = (i.pages ?? {}) as Record<string, unknown>
+  for (const p of PAGES) {
+    const t = typeof rawPages[p.id] === "string" ? (rawPages[p.id] as string).replace(/\r/g, "").trim().slice(0, 12000) : ""
+    if (t) pages[p.id] = t
+  }
+  return {
+    ok: true,
+    value: { phone: phone.value, whatsapp: whatsapp.value, email, instagram: social.instagram, facebook: social.facebook, tiktok: social.tiktok, telegram: social.telegram, address: str(i.address, 200), hours: str(i.hours, 120), pages },
+  }
 }
 
 export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const

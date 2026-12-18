@@ -3,10 +3,11 @@ import { hydrate, lazy, LocationProvider, Route, Router } from "preact-iso"
 import { BottomNav, Footer, Header, SheetHost, ToastHost } from "./components/ui"
 import { useEffect } from "preact/hooks"
 import { CatalogContext, checkForUpdate, isFirstVisit, loadCatalog, media } from "./lib/catalog"
+import { PAGES } from "./lib/info"
 import { lookCss, lookOf } from "./lib/look"
 import { applyMode, savedMode } from "./lib/mode"
 import { priceOf } from "./lib/pricing"
-import type { Catalog } from "./lib/types"
+import type { Catalog, PageId } from "./lib/types"
 import { AccountPage } from "./pages/Account"
 import { CartPage } from "./pages/Cart"
 import { CategoriesPage } from "./pages/Categories"
@@ -18,6 +19,10 @@ import { SearchPage } from "./pages/Search"
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css"
 import "@fontsource/ibm-plex-sans-arabic/arabic-700.css"
 import "./style.css"
+
+// The store's pages (privacy, delivery, ...) carry long texts: their own small file.
+const info = (name: keyof typeof import("./pages/Info")) => lazy(() => import("./pages/Info").then((m) => m[name] as () => preact.JSX.Element))
+const InfoPages = PAGES.map((p) => ({ path: p.path, component: info(`${p.id[0].toUpperCase()}${p.id.slice(1)}Page` as keyof typeof import("./pages/Info")) }))
 
 // The admin panel is its own file, downloaded only by people who open /admin.
 const Admin = lazy(() => import("./admin/Admin"))
@@ -55,6 +60,9 @@ export function App({ catalog }: { catalog: Catalog }) {
           <Route path="/search" component={SearchPage} />
           <Route path="/cart" component={CartPage} />
           <Route path="/account" component={AccountPage} />
+          {InfoPages.map((p) => (
+            <Route key={p.path} path={p.path} component={p.component} />
+          ))}
           <Route path="/admin" component={Admin} />
           <Route default component={NotFound} />
         </Router>
@@ -110,6 +118,16 @@ declare global {
 
 type Head = { title: string; description: string; image?: string; jsonLd?: object; noindex?: boolean }
 
+const INFO_DESC: Record<PageId, (site: string) => string> = {
+  about: (s) => `تعرّفي على ${s}: متجر إلكتروني في العراق، توصيل لكل المحافظات والدفع عند الاستلام.`,
+  contact: (s) => `طرق التواصل مع ${s}: واتساب، اتصال، ومواقع التواصل.`,
+  shipping: (s) => `أجور ومدة التوصيل في ${s}، والدفع عند الاستلام.`,
+  returns: (s) => `سياسة الاستبدال والإرجاع في ${s}.`,
+  faq: (s) => `أجوبة الأسئلة الشائعة عن الطلب والتوصيل والدفع في ${s}.`,
+  privacy: (s) => `سياسة الخصوصية في ${s}: شنو نجمع من معلومات وليش.`,
+  terms: (s) => `الشروط والأحكام لاستعمال موقع ${s}.`,
+}
+
 function headFor(c: Catalog, path: string): Head {
   const look = lookOf(c)
   const site = look.nameAr
@@ -149,6 +167,8 @@ function headFor(c: Catalog, path: string): Head {
   if (path === "/search") return { title: `البحث | ${site}`, description: `ابحثي في منتجات ${site}.`, noindex: true }
   if (path === "/account") return { title: `حسابي | ${site}`, description: "حسابك وطلباتك.", noindex: true }
   if (path === "/admin") return { title: `الإدارة | ${site}`, description: "", noindex: true }
+  const page = PAGES.find((p) => p.path === path)
+  if (page) return { title: `${page.title} | ${site}`, description: INFO_DESC[page.id](site) }
   if (path === "/cart") return { title: `السلة | ${site}`, description: "سلة التسوق.", noindex: true }
   if (path === "/") return { title: look.tagline ? `${site} | ${look.tagline.split(/[،,.]/)[0]}` : site, description: look.tagline }
   return { title: `الصفحة غير موجودة | ${site}`, description: "", noindex: true }

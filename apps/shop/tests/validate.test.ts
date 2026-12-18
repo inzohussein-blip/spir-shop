@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { cleanBanners, cleanCategories, cleanLook, cleanProduct, cleanSettings } from "../worker/validate"
+import { cleanBanners, cleanCategories, cleanInfo, cleanLook, cleanProduct, cleanSettings } from "../worker/validate"
 import { DEFAULT_LOOK, HOME_BLOCKS, lookCss, lookOf } from "../src/lib/look"
+import { channels, EMPTY_INFO } from "../src/lib/info"
+import { blocks } from "../src/lib/info-texts"
 
 const known = { categories: new Set(["skincare"]), brands: new Set(["cerave"]) }
 const base = { handle: "rose-balm", title: "بلسم ورد", description: "", category: "skincare", brand: "cerave", variants: [{ title: "10ml", price: 9000 }], images: ["rose-balm-ab12c"] }
@@ -72,5 +74,33 @@ describe("store look", () => {
     const css = lookCss(good)
     expect(css).toMatch(/:root\[data-theme="?dark"?\]/)
     expect(css).toContain(good.accent)
+  })
+})
+
+describe("store info and pages", () => {
+  it("keeps contact details and cleans phone numbers", () => {
+    const r = cleanInfo({ whatsapp: "+964 770 123 4567", instagram: "@spir.iq", pages: { privacy: " نص " } })
+    expect(r.ok && r.value.whatsapp).toBe("07701234567")
+    expect(r.ok && r.value.pages).toEqual({ privacy: "نص" })
+  })
+  it("refuses bad numbers, emails and links", () => {
+    expect(cleanInfo({ phone: "12345" }).ok).toBe(false)
+    expect(cleanInfo({ email: "not-an-email" }).ok).toBe(false)
+    expect(cleanInfo({ instagram: "javascript:alert(1)" }).ok).toBe(false)
+  })
+  it("drops unknown pages", () => {
+    const r = cleanInfo({ pages: { nope: "x", terms: "y" } })
+    expect(r.ok && r.value.pages).toEqual({ terms: "y" })
+  })
+  it("splits a page into headings, paragraphs and lists", () => {
+    expect(blocks("## عنوان\nسطر\n\n- أ\n- ب")).toEqual([
+      { kind: "h", text: "عنوان" },
+      { kind: "p", text: "سطر" },
+      { kind: "ul", items: ["أ", "ب"] },
+    ])
+  })
+  it("links a WhatsApp number internationally", () => {
+    const wa = channels({ ...EMPTY_INFO, whatsapp: "07701234567" }, "طلب SP-1")[0]
+    expect(wa.href).toBe("https://wa.me/9647701234567?text=%D8%B7%D9%84%D8%A8%20SP-1")
   })
 })

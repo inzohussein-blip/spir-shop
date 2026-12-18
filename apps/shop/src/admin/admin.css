@@ -161,3 +161,17 @@ label.btn { cursor: pointer; }
   .look { grid-template-columns: 1fr 300px; align-items: start; }
   .look-side { position: sticky; top: 70px; }
 }
+
+/* the signed-in staff member */
+.admin-me { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2, var(--accent))); color: var(--on-accent); font-weight: 800; }
+.admin-me.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+.admin-me.big { width: 56px; height: 56px; font-size: 1.4rem; }
+.me-view { max-width: 520px; display: grid; gap: 14px; }
+.me-card { display: flex; gap: 14px; align-items: center; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+.me-card > div { display: grid; gap: 4px; justify-items: start; }
+.me-card [dir="ltr"] { text-align: right; }
+.me-actions { display: grid; gap: 8px; }
+.info-fields { display: grid; gap: 10px; }
+@media (min-width: 720px) { .info-fields { grid-template-columns: 1fr 1fr; } }
+.page-text { font-family: inherit; line-height: 1.7; resize: vertical; }
+.page-preview { white-space: pre-wrap; font-size: 0.88rem; line-height: 1.7; color: var(--muted); }
